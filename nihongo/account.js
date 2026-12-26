@@ -28,11 +28,14 @@ async function cloudStart(user){
  if(cloud.login.currentUser?.uid!==user.uid)return;
  const first=!server&&!own;
  cloudUser={id:user.uid,ref};localKey=key;db=useLocal?own:server||own||blank();
- localStorage.setItem(localKey,JSON.stringify(db));
+ db.books={...own?.books,...server?.books};
+ for(const [id,b] of Object.entries(own?.books||{}))if(!b)db.books[id]=null;
+ try{localStorage.setItem(localKey,JSON.stringify(db))}catch{notice('Lokale opslag vol.')}
+ 
  if(useLocal)cloudSave();
- if(modal.open)modal.close();header();if(['home','progress'].includes(page))render();
+ if(modal.open)modal.close();header();if(['home','progress','read'].includes(page))render();
  if(first&&readLocal(dbKey)?.updated){
- dialog(`<h2>Voortgang meenemen?</h2><p>Je kunt de bijnaam en resultaten van dit apparaat naar je nieuwe Google-profiel kopiëren. De lokale versie blijft bewaard.</p>${btn('copyLocal','Meenemen','primary full')}${btn('nickname','Met een leeg profiel beginnen','link')}`)
+ dialog(`<h2>Voortgang meenemen?</h2><p>Je kunt de bijnaam, verhalen en resultaten van dit apparaat naar je nieuwe Google-profiel kopiëren. De lokale versie blijft bewaard.</p>${btn('copyLocal','Meenemen','primary full')}${btn('nickname','Met een leeg profiel beginnen','link')}`)
  }else if(!db.name)nickname()
 }
 function cloudSave(){
@@ -40,7 +43,8 @@ function cloudSave(){
  const {id,ref}=cloudUser,data=JSON.parse(JSON.stringify(db));
  pendingUpload=pendingUpload.then(async()=>{
  if(cloudUser?.id!==id||cloud.login.currentUser?.uid!==id)return;
- await cloud.store.setDoc(ref,{progress:data})
+ if(!Object.keys(data.books||{}).length)delete data.books;
+ await cloud.store.setDoc(ref,{progress:data},{merge:true})
  }).catch(()=>notice('Lokaal opgeslagen. Synchronisatie is nog niet gelukt.'))
 }
 async function restoreLogin(){
@@ -74,7 +78,7 @@ async function accountAction(a){
  try{
  if(a==='nickname')nickname();
  if(a==='saveNick')setName();
- if(a==='copyLocal'&&cloudUser){db=readLocal(dbKey)||blank();save();nickname();header();if(page==='home'||page==='progress')render()}
+ if(a==='copyLocal'&&cloudUser){db=readLocal(dbKey)||blank();save();nickname();header();if(['home','progress','read'].includes(page))render()}
  if(a==='google'&&configured&&cloud&&!loginBusy){
  loginBusy=true;
  try{

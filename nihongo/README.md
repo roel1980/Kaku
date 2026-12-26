@@ -8,11 +8,11 @@ De 1.357 opgaven zijn gebaseerd op het eerdere Kaku-bestand en uitgebreid met ex
 
 Bij Handschrift gebruikt Kaku een gewoon Japans tekstveld. Schakel op je iPad het Japanse handschrifttoetsenbord in en schrijf een hele zin. Kies de juiste conversie en tik op Controleer. De beoordeling verwacht dezelfde Japanse schrijfwijze en negeert spaties en gangbare leestekens. Bij een alternatieve juiste schrijfwijze kun je het antwoord alsnog goed rekenen. Fouten krijgen meer gewicht bij de selectie voor een volgende ronde. Je streak telt lokale kalenderdagen waarop je een oefening of verhaal afrondt.
 
+Via Te herhalen oefen je openstaande fouten in de laatst gekozen antwoordvorm. Tot tien items krijg je alle vragen. Daarna zijn alleen aantallen van 10, 25 en 50 beschikbaar die in de lijst passen.
+
 ## Verhalen
 
-De lokale verhalenmaker herkent trefwoorden en varieert twee verhalen met personages, locaties en constructies per niveau. Op iPad staat rechts de vertaling van het gekozen woord of de geselecteerde zinnen. Bij een zinsdeel zie je woordbetekenissen en de vertaling van de zin in context.
-
-Voor een eigen onderwerp zet je Verhaal met ChatGPT aan. Kaku maakt een opdracht die je in ChatGPT kunt plakken. Kopieer het volledige antwoord en plak het in Kaku. De app controleert pagina’s, tekstlengte en woordannotaties. ChatGPT kan vertaal- en leesfouten maken. Er wordt geen AI-API aangeroepen. [ChatGPT en API hebben aparte facturering](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
+Voeg Japanse tekst en een titel toe. De bibliotheek staat in je profiel (maximaal 780 kB inclusief metadata), lokaal of na aanmelding ook in Firestore. Tik op Gelezen voor je streak. Tekst wordt niet automatisch vertaald. De leesweergave toont lokale woordbetekenissen waar beschikbaar. Segmentatie en furigana zijn indicatief, met name bij eigennamen en tekens met meer dan één lezing. De zeven kana-bestanden vormen samen één gecomprimeerd leeswoordenboek op basis van IPADIC uit kuromoji.js.
 
 ## Google instellen
 
@@ -28,4 +28,4 @@ Documentatie van Google over [webconfiguratie](https://firebase.google.com/docs/
 
 ## Techniek
 
-Statische HTML, CSS en JavaScript zonder bouwstap. Serveer de map met een lokale HTTP-server of GitHub Pages. De bestanden in de bovenliggende map horen bij de oorspronkelijke Kaku-app. Zie [licenses.txt](licenses.txt) voor Inter en Lucide.
+Statische HTML, CSS en JavaScript zonder bouwstap. Serveer de map met een lokale HTTP-server of GitHub Pages. De bestanden in de bovenliggende map horen bij de oorspronkelijke Kaku-app. Zie [licenses.txt](licenses.txt) voor Inter, Lucide en IPADIC.

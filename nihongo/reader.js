@@ -1,62 +1,207 @@
-
 'use strict';
-function promptFor(o){
- return `Schrijf een origineel, afgerond Japans verhaal voor Kaku op JLPT-niveau ${o.readLevel}. Thema: ${o.topic}
-Maak precies ${o.length} pagina’s met elk 330–400 Japanse tekens exclusief uitleg, verdeeld over 4 of 5 alinea’s. Houd de grammatica, woordenschat en kanji passend bij het niveau. Geef één kopieerbaar tekstblok, geen toelichting.
-Gebruik precies dit formaat:
-- Eerste regel: TITEL: gevolgd door een korte Nederlandse titel.
-- Begin elke pagina met precies === op een aparte regel. Geen eindmarkering.
-- Zet tussen twee alinea’s één lege regel. Elke zin staat op één regel.
-- Elke zin bestaat uit Japanse tokens, gevolgd door | en één natuurlijke Nederlandse vertaling van de zin. Gebruik een spatie tussen tokens. Elk token is spelling/kana/Nederlandse_betekenis. Laat kana leeg als er geen kanji in het token staan. Gebruik underscores binnen de Nederlandse betekenis van een token. Geef ook partikels een korte uitleg. Zet de afsluitende Japanse punt direct voor |. Vertaal in de context van de zin. Laat geen woorden weg.
-Voorbeeld van één zin:
-猫/ねこ/kat が//onderwerp 窓/まど/raam の//van 前/まえ/voorkant に//bij います//is。| De kat zit voor het raam.`
+function library(){
+ const books=Object.values(db.books||{}).filter(Boolean).sort((a,b)=>b.created-a.created);
+ return `<h1 class="pageTitle">Mijn verhalen</h1><div class="shelf">
+ ${btn('add','<span aria-hidden="true">+</span> Verhaal toevoegen','panel newBook')}
+ ${books.map(b=>`<div class="panel cover">${btn('openBook',`<span class="tile">${I('BookOpen')}</span><strong>${esc(b.title)}</strong><span class="excerpt" lang="ja">${esc(b.text.slice(0,90))}</span>`,'','data-id="'+esc(b.id)+'"')}${btn('trash',I('Trash2'),'round',`data-id="${esc(b.id)}" aria-label="Verwijder ${esc(b.title)}"`)}</div>`).join('')}</div>
+ ${cloudUser?'':'<p class="foot">Je verhalen staan in deze browser. Log in met Google om ze in je account te bewaren.</p>'}`
 }
-function transfer(){
- return `<section class="panel setup exchange"><div class="topline">${btn('read',I('ArrowLeft'),'round','aria-label="Terug"')}<b>${opt.readLevel} · ${opt.length} ${opt.length===1?'pagina':'pagina’s'}</b></div>
- <h1>Verhaal met ChatGPT</h1>
- <h3>1. Kopieer je opdracht</h3><p>${esc(opt.topic)}</p>
- ${btn('copyPrompt','Kopieer opdracht','primary full')}
- <details><summary>Opdracht bekijken</summary><textarea id="instructions" readonly rows="6">${esc(promptFor(opt))}</textarea></details>
- <h3>2. Laat ChatGPT schrijven</h3><p>Plak de opdracht in een nieuwe chat. Kopieer het hele antwoord zodra het verhaal af is.</p>
- <a class="link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT ${I('ArrowUpRight')}</a>
- <h3>3. Open je verhaal</h3><textarea id="paste" autocorrect="off" spellcheck="false" aria-label="Antwoord van ChatGPT" rows="5" placeholder="Plak hier het antwoord van ChatGPT…"></textarea>
- <p role="alert" id="importError"></p>${btn('importStory',I('BookOpen')+'Lees verhaal','primary full')}</section>`
+function addForm(){
+ return `<section class="panel setup import">${btn('read',I('ArrowLeft')+'Mijn verhalen','link')}<h1>Voeg een verhaal toe</h1>
+ <label for="title">Titel</label><input id="title" maxlength="120" placeholder="Geef je verhaal een titel">
+ <label for="text">Japanse tekst</label><textarea id="text" lang="ja" spellcheck="false" rows="10" placeholder="Plak hier je Japanse tekst"></textarea>
+ <p role="alert" id="importError"></p>${btn('storeBook','Verhaal toevoegen'+arrow,'primary full')}</section>`
 }
-async function copyPrompt(){
- let area=$('#instructions');
- try{await navigator.clipboard.writeText(area.value);notice('Opdracht gekopieerd. Plak hem in ChatGPT.')}
- catch{area.parentElement.open=true;area.focus();area.select();notice('Kies ‘Kopieer’ bij de geselecteerde opdracht.')}
+function storeBook(){
+ const title=$('#title').value.trim(),text=$('#text').value.trim().replace(/\r\n?/g,'\n');
+ function error(id,msg){$('#importError').textContent=msg;$(id).focus()}
+ if(!title)return error('#title','Geef je verhaal een titel.');
+ const jp=text.match(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu)?.length||0;
+ if(!jp||jp*2<(text.match(/\p{L}/gu)||[]).length||(!/[ぁ-ゖァ-ヺ]/u.test(text)&&jp>12))
+ return error('#text','Plak een verhaal in het Japans. Kaku vertaalt geen andere talen.');
+ const id=crypto.randomUUID(),books={...db.books,[id]:{id,title,text,created:Date.now()}};
+ if(new Blob([JSON.stringify(books)]).size>780000)return error('#text','Je bibliotheek heeft te weinig ruimte. Kort de tekst in of verwijder eerst een ander verhaal.');
+ db.books=books;save();openBook(id)
 }
-function parseBook(raw,expected){
- let title='',pages=[],page=null,para=true;
- const lines=raw.replace(/\r/g,'').replace(/```(?:text|plaintext|txt)?/gi,'').split('\n');
- for(let i=0;i<lines.length;i++){
- const l=lines[i].trim();
- if(!l){para=true;continue}
- if(/^TITEL\s*:/i.test(l)){title=l.slice(l.indexOf(':')+1).trim();continue}
- if(/^={3,}(?:\s*(?:pagina\s*)?\d+\s*=*)?$/i.test(l)){page=[];pages.push(page);para=true;continue}
- if(!page){if(!title)title=l;continue}
- const divider=l.search(/[|｜]/);
- if(divider<0)throw Error(`Regel ${i+1} mist de Nederlandse vertaling. Vraag ChatGPT die regel in het gevraagde formaat te geven.`);
- const nl=l.slice(divider+1).trim();
- let jp=l.slice(0,divider).trim().replaceAll('／','/');
- const stop=jp.match(/[。！？!?]+$/)?.[0]||'。';
- const words=jp.replace(/[。！？!?]+$/,'').trim().split(/\s+(?=[^\sa-zA-Z/]+\/)/).map(t=>{
- const [w,r,...gloss]=t.split('/'),meaning=gloss.join('/').replaceAll('_',' ').trim();
- if(!w||!meaning||!nl||(/\p{Script=Han}/u.test(w)&&!r))throw Error(`Controleer regel ${i+1}. Een woord, uitspraak of vertaling ontbreekt bij ‘${t.slice(0,35)}’.`);
- return [w,r,meaning]
- });
- page.push({nl,words,para,stop});para=false
+function removeBook(id){
+ dialog(`<h2>Verhaal verwijderen?</h2><p>‘${esc(db.books[id].title)}’ verdwijnt uit je bibliotheek.</p><div class="row">${btn('close','Annuleren','outline')}${btn('confirmed','Verwijderen','primary',`data-id="${esc(id)}"`)}</div>`)
+}
+function confirmRemove(id){
+ modal.close();db.books[id]=null;save();render()
+}
+let readings,loading,words;
+async function loadReadings(){
+ const parts=await Promise.all(Array.from({length:7},async(_,i)=>{
+ const response=await fetch('kana'+i+'.bin');
+ if(!response.ok)throw Error('Woordenlijst niet bereikbaar');
+ return response.arrayBuffer()
+ }));
+ const stream=new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
+ const data=await new Response(stream).text();
+ readings=new Map(data.split('\n').map(line=>line.split(' ')))
+}
+const meanings=new Map(lessons.map(x=>[x[2],x[4]]));
+for(const pair of `は onderwerp
+を lijdend voorwerp
+に naar, op, aan
+と en, met
+が onderwerp, maar
+の van
+で in, met, door
+も ook
+から vanaf, omdat
+まで tot
+へ naar
+や en onder andere
+か vraagpartikel
+ね hè
+よ nadruk
+た verleden tijd
+だ zijn
+です zijn (beleefd)
+ます beleefde uitgang
+いる er zijn (levend)
+ある er zijn, hebben
+い  zijn (werkwoordstam)
+ない niet
+する doen
+し doen (werkwoordstam)
+小さな klein
+大きな groot
+昔 vroeger
+むかし vroeger
+ある日 op een dag
+ところ plek
+おじいさん oude man, opa
+おばあさん oude vrouw, oma
+猫 kat
+ねこ kat
+犬 hond
+鳥 vogel
+魚 vis
+私 ik
+僕 ik
+わたし ik
+彼 hij
+彼女 zij
+友達 vriend(in)
+子供 kind
+男の子 jongen
+女の子 meisje
+名前 naam
+日本 Japan
+日本語 Japans
+東京 Tokio
+今日 vandaag
+明日 morgen
+昨日 gisteren
+毎日 elke dag
+朝 ochtend
+夜 nacht
+海 zee
+空 lucht, hemel
+青い blauw
+白い wit
+黒い zwart
+赤い rood
+美しい mooi
+優しい vriendelijk
+静か rustig
+好き leuk vinden
+家 huis
+町 stadje
+村 dorp
+森 bos
+駅 station
+電車 trein
+本 boek
+物語 verhaal
+学校 school
+ご飯 maaltijd, rijst
+食べ eten
+行っ gaan
+行き gaan
+見 kijken, zien
+帰っ teruggaan
+歩い lopen
+読ん lezen
+住ん wonen
+寝 slapen
+走っ rennen
+遊ん spelen
+言っ zeggen
+そして en toen
+でも maar
+この deze
+その die
+これ dit
+それ dat
+ここ hier
+そこ daar
+とても erg
+ありがとう bedankt`.split('\n')){
+ const i=pair.indexOf(' ');meanings.set(pair.slice(0,i),pair.slice(i+1).trim())
+}
+function openBook(id){
+ story=db.books[id];opt.ruby=false;
+ const segmenter=new Intl.Segmenter('ja',{granularity:'word'});
+ words=[];
+ story={...story,paragraphs:story.text.split(/\n+/).map(line=>Array.from(segmenter.segment(line),({segment,isWordLike})=>{
+ if(!isWordLike)return esc(segment);
+ const i=words.push(segment)-1;
+ return `<span class="word" tabindex="0" data-i="${i}">${esc(segment)}</span>`
+ }).join(''))};
+ go('reader',true)
+}
+function reader(){
+ return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
+ <h1>${esc(story.title)}</h1><article lang="ja">${story.paragraphs.map(p=>`<p>${p}</p>`).join('')}</article>
+ <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
+ <aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een stukje tekst om de Nederlandse woordbetekenissen te zien.</p></div></aside></div>`
+}
+async function toggleRuby(){
+ const button=$('[data-action=furigana]');
+ if(!readings){
+ button.disabled=true;button.textContent='Even laden…';
+ try{await (loading??=loadReadings())}catch{loading=null;notice('Furigana laden mislukt. Probeer het opnieuw.');return}
+ finally{button.disabled=false;button.innerHTML=I('Eye')+' Furigana'}
  }
- if(pages.length!==expected)throw Error(`Kaku herkent ${pages.length} van de ${expected} gevraagde pagina’s. Plak het hele antwoord met === vóór elke pagina.`);
- for(let [i,p] of pages.entries()){
- const size=p.reduce((n,s)=>n+s.words.map(w=>w[0]).join('').length,0);
- if(size<220||p.length<4)throw Error(`Pagina ${i+1} is te kort. Vraag ChatGPT om een volledige pagina van 330 tot 400 Japanse tekens.`);
- if(p.filter(s=>s.para).length<3)for(let k=0;k<4;k++)p[Math.floor(k*p.length/4)].para=true
+ if(!button.isConnected)return;
+ opt.ruby=!opt.ruby;
+ button.setAttribute('aria-pressed',String(opt.ruby));
+ $('article').classList.toggle('ruby',opt.ruby);
+ for(const el of $$('.word')){
+ const w=words[el.dataset.i];
+ if(/[一-龯々]/.test(w))el.innerHTML=annotate(w,readings.get(w))
  }
- return {title:title||'Mijn verhaal',pages}
 }
-function importStory(){
- try{story=parseBook($('#paste').value,opt.length);pg=0;go('reader',true)}
- catch(err){$('#importError').textContent=err.message;$('#importError').scrollIntoView({block:'nearest'})}
+function explain(nodes){
+ const selected=nodes.map(n=>words[n.dataset.i]);
+ const panel=$('#translation');
+ const phrase=selected.join('');
+ const terms=meanings.has(phrase)?[phrase]:[...new Set(selected)];
+ panel.innerHTML=terms.map(w=>`<p><strong lang="ja">${esc(w)}</strong><span>${esc(meanings.get(w)||'Geen lokale betekenis gevonden.')}</span></p>`).join('');
+ panel.scrollTop=0
+}
+function bindReader(){
+ const show=e=>{
+ const el=e.target.closest('.word');if(!el||!getSelection().isCollapsed)return;
+ $('.word.focus')?.classList.remove('focus');el.classList.add('focus');explain([el])
+ };
+ $('article').onclick=show;
+ $('article').onkeydown=e=>{if(e.key==='Enter')show(e)}
+}
+document.addEventListener('selectionchange',()=>{
+ clearTimeout(transTimer);
+ transTimer=setTimeout(()=>{
+ const sel=getSelection(),article=$('article');
+ if(!article||!sel.rangeCount||sel.isCollapsed||!article.contains(sel.anchorNode)||!article.contains(sel.focusNode))return;
+ const range=sel.getRangeAt(0);
+ $('.word.focus')?.classList.remove('focus');
+ const nodes=$$('.word').filter(el=>range.intersectsNode(el));
+ if(nodes.length)explain(nodes)
+ },120)
+});
+function readDone(){
+ return `<section class="panel summary center"><span class="tile">${I('BookOpen')}</span><h1>Verhaal uitgelezen</h1><p>${esc(story.title)}</p>${btn('read','Mijn verhalen'+arrow,'primary')}${btn('home','Naar overzicht','link')}</section>`
 }
