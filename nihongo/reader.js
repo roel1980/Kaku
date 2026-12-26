@@ -145,14 +145,15 @@ for(const pair of `は onderwerp
 function openBook(id){
  story=db.books[id];opt.ruby=false;
  words=[];
- story={...story,paragraphs:story.text.split(/\n+/).map(spokenParagraph)};
+ // Keep line breaks outside the speech spans so blank lines stay silent.
+ story={...story,bodyHTML:story.text.split('\n').map(spokenParagraph).join('\n')};
  go('reader',true);
  if(!loading)loading=loadReadings().catch(err=>{loading=null;throw err});
  loading.catch(()=>{})
 }
 function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
- <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.paragraphs.map(p=>`<p>${p}</p>`).join('')}</article>
+ <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.bodyHTML}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
  <aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku alleen je selectie met MyMemory.</small></aside></div>`
 }
@@ -252,7 +253,6 @@ function bindReader(){
 function plainSelection(range){
  const fragment=range.cloneContents();
  fragment.querySelectorAll('rt,rp').forEach(n=>n.remove());
- fragment.querySelectorAll('p').forEach(n=>n.append('\n'));
  return fragment.textContent.trim()
 }
 document.addEventListener('selectionchange',()=>{

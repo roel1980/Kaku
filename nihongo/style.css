@@ -28,10 +28,9 @@ dialog{border:none;border-radius:23px;width:min(440px,93%);padding:36px 28px 28p
 .readerbox{margin:0;min-width:0;padding:clamp(23px,3vw,40px);width:100%;max-width:none}
 .readerbox h1{font-size:clamp(23px,2.25vw,30px);margin:32px 0 23px}
 .readerbox article,.translations [lang=ja]{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif}
-.readerbox article{font-size:clamp(19px,1.8vw,22px);font-weight:400;line-height:1.88;letter-spacing:.015em;line-break:strict;overflow-wrap:anywhere}
+.readerbox article{font-size:clamp(19px,1.8vw,22px);font-weight:400;line-height:1.6;letter-spacing:.015em;line-break:strict;overflow-wrap:anywhere;white-space:pre-wrap;color:#17283f;hanging-punctuation:allow-end}
 .readerbox article.ruby{line-height:2.22}
-.readerbox article p{line-height:inherit;color:#17283f;margin:0 0 .89em;hanging-punctuation:allow-end}
-.readerbox article p+p{text-indent:1em}.readerbox article rt{font-size:.54em;letter-spacing:0;color:#587192}
+.readerbox article rt{font-size:.54em;letter-spacing:0;color:#587192}
 .readerbox .bottom{border-top:1px solid var(--line);margin-top:30px;padding-top:22px}
 .translations{position:sticky;top:max(20px,env(safe-area-inset-top));padding:clamp(18px,2.2vw,28px);min-width:0}
 .translations h2{color:var(--blue);font-size:18px;display:flex;align-items:center;gap:10px;letter-spacing:-.02em;border-bottom:1px solid var(--line);padding-bottom:18px}
@@ -69,7 +68,6 @@ main.quiz{margin-top:15px}
 .import label[for=text]{margin-top:24px}
 .import textarea{font-family:"Hiragino Sans",sans-serif;font-size:18px;line-height:1.75}
 .import #importError:not(:empty){margin-top:12px}
-.readerbox article p{white-space:pre-wrap}
 .readerbox h1,.center p,dialog p{overflow-wrap:anywhere}
 .readerbox .topline button{flex:none;min-height:44px}
 .readerbox .topline .link{border:none;padding-left:0}
