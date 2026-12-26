@@ -1,0 +1,108 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumo testen · Kaku</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f9fd;color:#142545;font:16px/1.55 system-ui}
+main{width:min(92%,700px);margin:5vh auto}header,section,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-weight:750;font-size:26px}header img{width:44px}
+article{background:white;border:1px solid #dfe7f3;border-radius:22px;padding:clamp(16px,4vw,36px);margin:22px 0}
+h1{font-size:28px;line-height:1.2;margin:0}p,small,output{color:#506383}
+button,select{font:600 16px system-ui;border-radius:12px;padding:12px 16px;border:1px solid #cfddf6;color:#1951cb;background:white;min-height:48px}
+button{color:white;background:#225ce2;border:none;min-width:145px}button:disabled{opacity:.55}
+section{justify-content:space-between;margin:24px 0 16px}div[lang]{font:clamp(16px,3.8vw,25px)/1.8 'Hiragino Sans',sans-serif;border-block:1px solid #e0e7f2;padding:16px 0;margin:20px 0}
+div[lang] div{padding:10px 12px;border-radius:10px}div.active{color:#174bc7;background:#e6efff;box-shadow:inset 4px 0 #2261ed}
+output{display:block;font-weight:600;overflow-wrap:anywhere}small{display:block;margin-top:12px}a{color:#215ad9}
+</style>
+<main><header><img src="logo.svg" alt="">Kaku</header><article>
+<h1>Kumo testen</h1>
+<p>Je iPad maakt de spraak voor drie Japanse zinnen. Let op de blauwe markering en verander tijdens het luisteren het tempo.</p>
+<div lang="ja"><div>朝の光が窓から入ってきました。</div><div>白い猫が庭で遊んでいます。</div><div>私はゆっくり本を読みました。</div></div>
+<section><button id="go">Start test</button><label>Tempo <select id="tempo"><option value=".6">0,6×</option><option value=".8">0,8×</option><option selected value="1">1×</option><option value="1.2">1,2×</option></select></label></section>
+<output id="msg" aria-live="polite">Eerste download ongeveer 105 MB. Gebruik bij voorkeur wifi.</output><small id="stats"></small></article>
+<small>Deze proef gebruikt drie vaste uitspraken. De speler haalt Kokoro en Kumo op bij Hugging Face en ONNX Runtime bij jsDelivr. Je verhalen en account blijven buiten de test.</small>
+<small><a href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX">Kokoro-82M · Apache 2.0</a> · <a href="https://github.com/microsoft/onnxruntime">ONNX Runtime · MIT</a></small></main>
+<script>
+const lines=[...document.querySelectorAll('[lang=ja] div')],go=document.querySelector('#go'),tempo=document.querySelector('#tempo'),msg=document.querySelector('#msg'),stats=document.querySelector('#stats')
+const tokens=[[43, 61, 43, 16, 56, 57, 16, 78, 51, 53, 43, 125, 164, 51, 16, 92, 43, 16, 55, 43, 46, 57, 16, 53, 43, 125, 43, 16, 50, 43, 51, 148, 62, 47, 16, 53, 164, 51, 16, 55, 43, 77, 51, 62, 43, 4], [77, 51, 125, 57, 51, 16, 56, 47, 53, 57, 16, 92, 43, 16, 114, 51, 75, 43, 16, 46, 47, 16, 43, 61, 57, 56, 46, 47, 16, 51, 55, 43, 61, 101, 4], [75, 43, 62, 43, 53, 110, 77, 51, 16, 75, 43, 16, 52, 110, 148, 53, 110, 125, 164, 51, 16, 50, 57, 115, 16, 57, 16, 52, 57, 55, 164, 51, 16, 55, 43, 77, 51, 62, 43, 4]]
+const sec=n=>n.toFixed(1).replace('.',',')+' s'
+let ac,src,at=0,buffers=[],state='init'
+function synth(){
+ self.onmessage=async({data:parts})=>{
+ try{
+ const cdn='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'
+ const repo='https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/'
+ async function get(path,size){
+ const res=await fetch(repo+path,{referrerPolicy:'no-referrer'})
+ if(!res.ok)throw Error(path+' ('+res.status+')')
+ const data=await res.arrayBuffer()
+ if(data.byteLength!==size)throw Error('Onvolledige download van '+path)
+ return data
+ }
+ const begin=performance.now()
+ const script=await fetch(cdn+'ort.wasm.min.js',{integrity:'sha384-epp8GDQUoLKx5qHa6SoDHKv7fSHILsEYk4uEsHdPRBztXEIVWCe/lhhrQJUBMZcf'})
+ const url=URL.createObjectURL(await script.blob())
+ importScripts(url)
+ URL.revokeObjectURL(url)
+ ort.env.wasm.numThreads=1
+ ort.env.wasm.wasmPaths=cdn
+ const [model,voice]=await Promise.all([get('onnx/model_quantized.onnx',92361116),get('voices/jm_kumo.bin',522240)])
+ postMessage({note:'Spraakmodel starten…'})
+ const session=await ort.InferenceSession.create(model,{executionProviders:['wasm']})
+ const start=performance.now()
+ for(const [i,ids] of parts.entries()){
+ postMessage({note:'Audio maken voor regel '+(i+1)+' van 3…'})
+ const {waveform}=await session.run({input_ids:new ort.Tensor('int64',BigInt64Array.from([0,...ids,0],BigInt),[1,ids.length+2]),style:new ort.Tensor('float32',new Float32Array(voice,ids.length*1024,256),[1,256]),speed:new ort.Tensor('float32',Float32Array.of(1),[1])})
+ const w=waveform.data
+ if(!w.length||!w.every(Number.isFinite)||!w.some(v=>Math.abs(v)>.001))throw Error('Geen bruikbaar geluid')
+ postMessage({w})
+ }
+ postMessage({load:(start-begin)/1000,time:(performance.now()-start)/1000})
+ }catch(e){postMessage({error:String(e)})}
+ }
+}
+async function prepare(){
+ msg.textContent='Stem en spraakmodel laden…'
+ const url=URL.createObjectURL(new Blob(['('+synth.toString()+')()'],{type:'text/javascript'}))
+ const worker=new Worker(url)
+ let timer
+ try{await new Promise((ok,fail)=>{
+ timer=setTimeout(()=>fail(Error('Het laden duurt te lang.')),180000)
+ worker.onerror=e=>fail(Error(e.message||'Spraakmodule niet beschikbaar'))
+ worker.onmessage=({data:d})=>{
+ if(d.error)return fail(Error(d.error))
+ if(d.note){msg.textContent=d.note;return}
+ if(d.w){const buf=ac.createBuffer(1,d.w.length,24000);buf.copyToChannel(d.w,0);buffers.push(buf);return}
+ stats.textContent='Laden '+sec(d.load)+' · Audio maken '+sec(d.time)+' · Speelduur op 1× '+sec(buffers.reduce((sum,b)=>sum+b.duration,0))
+ ok()
+ }
+ worker.postMessage(tokens)
+ })}finally{clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url)}
+}
+function play(){
+ const node=ac.createBufferSource()
+ src=node;node.buffer=buffers[at];node.playbackRate.value=+tempo.value;node.connect(ac.destination)
+ node.onended=()=>{
+ if(src!==node)return
+ lines[at].classList.remove('active');src=null
+ if(++at<buffers.length){play();return}
+ at=0;state='ready';go.textContent='Opnieuw luisteren';msg.textContent='Alle drie de regels zijn afgespeeld.'
+ }
+ node.start();lines[at].classList.add('active');msg.textContent='Regel '+(at+1)+' van 3'
+ state='playing';go.textContent='Pauzeren'
+}
+tempo.onchange=()=>{if(src)src.playbackRate.value=+tempo.value}
+go.onclick=async()=>{
+ if(state==='error'){location.reload();return}
+ go.disabled=true
+ try{
+ if(!ac)ac=new AudioContext()
+ if(state==='playing'&&ac.state==='running'){
+ await ac.suspend();state='paused';go.textContent='Hervatten';msg.textContent='Gepauzeerd op regel '+(at+1);return
+ }
+ await ac.resume()
+ if(state==='init'){await prepare();state='ready'}
+ if(ac.state!=='running'){go.textContent='Afspelen';msg.textContent='Tik om het geluid te starten.';return}
+ if(src){state='playing';go.textContent='Pauzeren';msg.textContent='Regel '+(at+1)+' van 3'}else play()
+ }catch(e){state='error';msg.textContent='Test gestopt bij '+msg.textContent+' '+e.message;go.textContent='Herlaad test'}
+ finally{go.disabled=false}
+}
+</script></html>
