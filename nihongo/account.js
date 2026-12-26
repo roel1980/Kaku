@@ -1,7 +1,14 @@
 
 'use strict';
 // Use only the Firebase web app's public config. The private document rules are in firestore.rules.
-const firebaseConfig = {};
+const firebaseConfig = {
+  "apiKey": "AIzaSyANqAANY6KQndmvw-eCuXs9Fi8fQs9eQYU",
+  "authDomain": "kaku-251b1.firebaseapp.com",
+  "projectId": "kaku-251b1",
+  "storageBucket": "kaku-251b1.firebasestorage.app",
+  "messagingSenderId": "775337393063",
+  "appId": "1:775337393063:web:13795698daae16a8bc1482"
+};
 const configured=Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.authDomain && firebaseConfig.appId);
 let cloudUser=null,cloud=null,pendingUpload=Promise.resolve(),loginBusy=false;
 async function initCloud(){
@@ -82,6 +89,15 @@ async function accountAction(a){
  }
  }catch(err){
  if(modal.open)modal.close();
- notice(err.code==='permission-denied'?'Controleer de Firestore-regels voor dit account.':'Aanmelden niet voltooid. Controleer je verbinding en sta pop-ups toe.')
+ const errors={
+ 'auth/configuration-not-found':'Activeer Authentication in Firebase en schakel Google in.',
+ 'auth/operation-not-allowed':'Schakel Google in bij de inlogmethoden van Firebase.',
+ 'auth/unauthorized-domain':'Voeg roel1980.github.io toe aan de toegestane domeinen in Firebase.',
+ 'auth/popup-blocked':'Sta pop-ups voor Kaku toe in Safari en probeer het opnieuw.',
+ 'auth/popup-closed-by-user':'Aanmelden geannuleerd.',
+ 'permission-denied':'Controleer of Firestore is ingesteld en de regels zijn gepubliceerd.',
+ 'not-found':'Controleer of de standaarddatabase van Firestore is aangemaakt.'
+ };
+ notice(errors[err.code]||'Aanmelden niet voltooid. Controleer je verbinding en probeer het opnieuw.')
  }
 }
