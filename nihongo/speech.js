@@ -56,13 +56,35 @@ function bindSpeaker(){
  let voices=[],at=0,current=null,state='idle',highlighted,marked,disposed=false;
  function labelFor(v){
  const name=v.name||'Japans';
- if(/premium|enhanced|verbeterd|compact|高品質|拡張/i.test(name))return name;
+ if(/enhanced/i.test(name))return name.replace(/enhanced/i,'verbeterd');
+ if(/premium|verbeterd|compact|高品質|拡張/i.test(name))return name;
  const tags=String(v.voiceURI).toLowerCase().split(/[^a-z]+/);
  const quality=tags.includes('enhanced')?'verbeterd':tags.includes('premium')?'premium':tags.includes('compact')?'compact':'';
  return quality?name+' ('+quality+')':name
  }
+ const appleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>0);
+ function systemReading(){
+ cancel();state='idle';highlighted?.classList.remove('spoken');message.textContent='';update();
+ const body=story.text;
+ dialog(`<h2>Voorlezen via iPad</h2>
+ <p>Gebruik hier je ingestelde Japanse stem, bijvoorbeeld <b>Kyoko (verbeterd)</b>. Tik op de geselecteerde tekst en kies <b>Spreek uit</b> in het iPad-menu.</p>
+ <textarea id="appleText" aria-label="Japanse tekst voor de iPad" readonly lang="ja" rows="5"></textarea>
+ <button type="button" class="outline" id="selectSpeech">Selecteer hele verhaal</button>
+ <small>Ontbreekt ‘Spreek uit’? Zet ‘Spreek selectie uit’ aan bij Instellingen → Toegankelijkheid → Lezen en spreken. De iPad regelt de stem, snelheid en markering.</small>`);
+ const area=$('#appleText');
+ function selectText(){area.focus({preventScroll:true});area.select();area.setSelectionRange(0,area.value.length);area.scrollTop=0}
+ area.value=body;
+ $('#selectSpeech').onclick=selectText;
+ selectText()
+ }
  function refresh(){
- voices=synth.getVoices().filter(v=>/^ja([-_]|$)/i.test(v.lang)&&v.localService!==false);
+ const seen=new Set();
+ voices=synth.getVoices().filter(v=>{
+ if(!/^ja([-_]|$)/i.test(v.lang)||v.localService===false)return false;
+ const id=JSON.stringify([v.name,v.lang,v.voiceURI]);
+ if(v.voiceURI&&seen.has(id))return false;
+ seen.add(id);return true
+ });
  const labels=voices.map(labelFor);
  const keys=voices.map(v=>JSON.stringify([v.voiceURI,v.name,v.lang]));
  const variants=keys.map((key,i)=>JSON.stringify([key,keys.slice(0,i).filter(k=>k===key).length]));
@@ -71,9 +93,16 @@ function bindSpeaker(){
  return labels.indexOf(label)===labels.lastIndexOf(label)?label:label+' · '+n
  });
  voice.innerHTML='<option value="auto">Automatisch</option>'+choices.map((name,i)=>`<option value="${i}">${esc(name)}</option>`).join('');
- const index=options.variant?variants.indexOf(options.variant):voices.findIndex(v=>v.voiceURI===options.voice);
+ if(appleTouch)voice.add(new Option('Via iPad · Spreek uit…','ipad'));
+ let index=variants.indexOf(options.variant);
+ if(index<0&&options.voice)index=voices.findIndex(v=>v.voiceURI===options.voice);
  voice.value=index<0?'auto':String(index);
  voice.onchange=()=>{
+ if(voice.value==='ipad'){
+ voice.value=index<0?'auto':String(index);
+ systemReading();return
+ }
+ index=voice.value==='auto'?-1:Number(voice.value);
  options.variant=variants[voice.value]||'auto';
  options.voice=voices[voice.value]?.voiceURI||'';
  changeSetting()
@@ -165,9 +194,10 @@ function bindSpeaker(){
  if(document.hidden&&current){cancel();state='idle';update()}
  }
  refresh();update();synth.addEventListener('voiceschanged',refresh);
+ window.addEventListener('focus',refresh);
  document.addEventListener('visibilitychange',suspend);
  stopReader=()=>{
- disposed=true;cancel();synth.removeEventListener('voiceschanged',refresh);
+ disposed=true;cancel();window.removeEventListener('focus',refresh);synth.removeEventListener('voiceschanged',refresh);
  document.removeEventListener('visibilitychange',suspend);stopReader=null
  }
 }
