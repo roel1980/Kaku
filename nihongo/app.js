@@ -8,11 +8,12 @@ const arrow=I('ArrowRight'),flame=`<svg viewBox="0 0 26 30" aria-hidden="true"><
 const levels=['N5','N4','N3','N2','N1'],types=['kanji','words','sentences'],typeNames=['Kanji','Woorden','Zinnen'];
 const label=t=>typeNames[types.indexOf(t)];
 let page='home',quiz,story,transTimer,composing=false;
-let opt={level:'N5',type:'kanji',count:10,mode:'draw',ruby:false};
+let opt={level:'N5',type:'kanji',count:10,mode:'write',ruby:false};
 const dbKey='kaku-reader.1',blank=()=>({name:'',days:{},cards:{},history:[],updated:0});
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 let localKey=dbKey,db=readLocal(localKey)||blank();
 Object.assign(opt,readLocal(dbKey+'.prefs')||{});
+if(opt.mode!=='choice')opt.mode='write';
 function save(){db.updated=Date.now();try{localStorage.setItem(localKey,JSON.stringify(db))}catch{notice('Opslaan lukt niet. Controleer je browseropslag.')}cloudSave()}
 function prefs(){try{localStorage.setItem(dbKey+'.prefs',JSON.stringify({level:opt.level,count:opt.count,type:opt.type,mode:opt.mode}))}catch{}}
 function day(d=new Date(),diff=0){let a=new Date(d);a.setDate(a.getDate()+diff);return [a.getFullYear(),String(a.getMonth()+1).padStart(2,'0'),String(a.getDate()).padStart(2,'0')].join('-')}
@@ -45,7 +46,7 @@ function field(key,title,values,labels=values,icons=[]){
 }
 function config(){
  return `<section class="panel setup"><div class="heading"><div><div class="greeting" lang="ja">${'書く'}</div><h1>${'Schrijven'}</h1></div><img src="art0.webp" alt=""></div>
- ${field('level','JLPT-niveau',levels)+ field('type','Wat wil je oefenen?',types,typeNames)+field('count','Aantal vragen',[10,25,50])+field('mode','Hoe wil je antwoorden?',['draw','choice','type'],['Handschrift','Meerkeuze','Typen'],['PenLine','ListChecks','Keyboard'])}
+ ${field('level','JLPT-niveau',levels)+ field('type','Wat wil je oefenen?',types,typeNames)+field('count','Aantal vragen',[10,25,50])+field('mode','Hoe wil je antwoorden?',['write','choice'],['Zelf schrijven','Meerkeuze'],['PenLine','ListChecks'])}
  ${btn('start','Start oefening'+arrow,'primary full')}
  </section>`
 }
@@ -137,9 +138,9 @@ const clean=s=>s.normalize('NFKC').replace(/[\s。？！.?!、,「」]/g,'');
 function question(){
  let q=quiz,[level,t,ja,kana,nl]=q.item,f=q.feedback;
  return `<section class="panel session"><div class="topline">${btn(q.isReview?'progress':'write',I('X'),'round','aria-label="Sluiten"')}<b>${level} · ${label(t)}</b><progress value="${q.index+Number(!!f)}" max="${q.queue.length}"></progress><b>${q.index+1} / ${q.queue.length}</b></div>
- <div class="prompt"><p>${opt.mode==='choice'?'Kies de juiste vertaling':opt.mode==='draw'?'Schrijf in het Japans':'Typ in het Japans'}</p><h2>${esc(nl)}</h2>${t==='kanji'?`<span lang="ja">${esc(kana)}</span>`:''}</div>
+ <div class="prompt"><p>${opt.mode==='choice'?'Kies de juiste vertaling':'Schrijf in het Japans'}</p><h2>${esc(nl)}</h2>${t==='kanji'?`<span lang="ja">${esc(kana)}</span>`:''}</div>
  ${opt.mode==='choice'?`<div class="answers">${q.choices.map((x,i)=>btn('answer',esc(x[2]),f?(x===q.item?'yes':q.answer===x[2]?'no':''):'',`lang="ja" data-i="${i}" ${f?'disabled':''}`)).join('')}</div>`:
- `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea maxlength="180" rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" placeholder="日本語" ${f?'readonly':''}>${esc(q.answer)}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f&&opt.mode==='draw'?'<small class="inktip">Kies op je iPad het Japanse handschrifttoetsenbord. Schrijf je hele antwoord in één keer.</small>':''}`}
+ `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea maxlength="180" rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" placeholder="日本語" ${f?'readonly':''}>${esc(q.answer)}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f?'<small class="inktip">Typ je antwoord of schrijf het met je Apple Pencil.</small>':''}`}
  ${f?`<div class="feedback ${f.correct?'yes':'no'}"><b>${I(f.correct?'CircleCheck':'CircleX')}${f.correct?'Goed gedaan!':f.skip?'Overgeslagen':'Nog even oefenen'}</b><div lang="ja">${esc(ja)}</div><span lang="ja">${esc(kana)}</span>${addCardButton(writingCard(q.item))}
  ${!f.correct&&!f.skip&&opt.mode!=='choice'?btn('accept','Toch goed rekenen','link'):''}</div>`:''}
  <div class="bottom">${f?btn('next',q.index+1===q.queue.length?'Bekijk resultaat'+arrow:'Volgende'+arrow,'primary'):btn('skip','Overslaan','link')}</div></section>`
@@ -183,7 +184,7 @@ function annotate(w,r,visible=opt.ruby){
 }
 document.addEventListener('compositionstart',e=>{if(e.target.id==='typed')composing=true});
 document.addEventListener('compositionend',e=>{if(e.target.id==='typed')composing=false});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){if(e.target.id==='typed'&&!quiz.feedback&&!composing&&e.keyCode!==229&&opt.mode==='type'&&!e.shiftKey)grade(e.target.value);if(e.target.id==='nick')setName()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){if(e.target.id==='typed'&&!quiz.feedback&&!composing&&e.keyCode!==229&&opt.mode==='write'&&!e.shiftKey){e.preventDefault();grade(e.target.value)}if(e.target.id==='nick')setName()}});
 document.addEventListener('click',e=>{
  let b=e.target.closest('[data-action]');if(!b||b.disabled)return;
  let {action:a,key:k,value:v,i,next}=b.dataset,q=quiz;
