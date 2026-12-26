@@ -12,7 +12,7 @@ Via Te herhalen oefen je openstaande fouten in de laatst gekozen antwoordvorm. T
 
 ## Verhalen
 
-Voeg Japanse tekst en een titel toe. De bibliotheek staat in je profiel (maximaal 780 kB inclusief metadata), lokaal of na aanmelding ook in Firestore. Tik op Gelezen voor je streak. Tekst wordt niet automatisch vertaald. De leesweergave toont lokale woordbetekenissen waar beschikbaar. Segmentatie en furigana zijn indicatief, met name bij eigennamen en tekens met meer dan één lezing. De zeven kana-bestanden vormen samen één gecomprimeerd leeswoordenboek op basis van IPADIC uit kuromoji.js.
+Voeg Japanse tekst en een titel toe. De bibliotheek staat in je profiel (maximaal 780 kB inclusief metadata), lokaal of na aanmelding ook in Firestore. Tik op Gelezen voor je streak. Bij aantikken of selecteren toont Kaku de Japanse selectie met furigana en de Nederlandse vertaling. Ontbreekt een lokale vertaling, dan gaat alleen de selectie naar MyMemory. Vermijd vertrouwelijke tekst. Voor de twaalf recente oefeningen bewaart Kaku ook de antwoorden. Alleen fout beantwoorde vragen worden herhaald. Segmentatie en furigana zijn indicatief, met name bij eigennamen en tekens met meer dan één lezing. De zeven kana-bestanden vormen samen één gecomprimeerd leeswoordenboek op basis van IPADIC uit kuromoji.js.
 
 ## Google instellen
 

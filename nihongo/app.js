@@ -17,13 +17,13 @@ function save(){db.updated=Date.now();try{localStorage.setItem(localKey,JSON.str
 function prefs(){try{localStorage.setItem(dbKey+'.prefs',JSON.stringify({level:opt.level,count:opt.count,type:opt.type,mode:opt.mode}))}catch{}}
 function day(d=new Date(),diff=0){let a=new Date(d);a.setDate(a.getDate()+diff);return [a.getFullYear(),String(a.getMonth()+1).padStart(2,'0'),String(a.getDate()).padStart(2,'0')].join('-')}
 function streak(){let i=db.days[day()]?0:-1,n=0;while(db.days[day(new Date(),i--)])n++;return n}
-function complete(entry){let key=day();db.days[key]=(db.days[key]||0)+1;db.history.unshift({...entry,date:key});db.history=db.history.slice(0,100);save()}
+function complete(entry){let key=day();db.days[key]=(db.days[key]||0)+1;db.history.unshift({...entry,date:key});db.history=db.history.slice(0,100);for(const e of db.history.slice(12))delete e.results;save()}
 let noticeTimer;
 function notice(t){let n=$('#notice');n.textContent=t;n.className='on';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.className='',4500)}
 function dialog(body){modal.innerHTML=btn('close',I('X'),'round close','aria-label="Sluiten"')+body;if(!modal.open)modal.showModal()}
 modal.addEventListener('click',e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()});
 function header(){
- const active=({quiz:'write',result:'write',reader:'read',done:'read',add:'read'})[page]||page;
+ const active=({quiz:'write',result:'write',reader:'read',done:'read',add:'read',details:'progress'})[page]||page;
  $('header').innerHTML=`<div class="bar">${btn('home','<img src="logo.svg" alt="">Kaku','brand')}
  <nav>${[['home','House','Overzicht'],['write','PenLine','Schrijven'],['read','BookOpen','Lezen'],['progress','ChartNoAxesColumn','Voortgang']].map(([a,i,t])=>btn(a,I(i)+t,active===a?'active':'',active===a?'aria-current="page"':'')).join('')}</nav>
  <div class="account">${btn('progress',flame+streak(),'fire',`aria-label="Streak van ${streak()} dagen"`)}${btn('account',db.name?esc([...db.name][0].toUpperCase()):I('UserRound'),'avatar','aria-label="Profiel"')}</div></div>`
@@ -49,13 +49,44 @@ function config(){
  ${btn('start','Start oefening'+arrow,'primary full')}
  </section>`
 }
-function reviewItems(){
- const due=new Map();
- for(const x of lessons){
- const card=db.cards[x[2]];
- if(card?.debt>0&&(!due.has(x[2])||card.kind===x[1]&&card.level===x[0]))due.set(x[2],x)
+// Keep different prompts with the same spelling separate. Lesson IDs are append-only.
+function mistakes(){
+ if(db.missed)return db.missed;
+ const missed={};
+ for(const [ja,card] of Object.entries(db.cards)){
+ if(!card.debt||card.seen<=card.good)continue;
+ const matches=lessons.filter(x=>x[2]===ja);
+ const previous=db.history.find(h=>matches.some(x=>x[0]===h.level&&label(x[1])===h.title));
+ const item=matches.find(x=>x[0]===card.level&&x[1]===card.kind)||
+ matches.find(x=>x[0]===previous?.level&&label(x[1])===previous?.title)||matches[0];
+ if(item)missed[lessons.indexOf(item)]=true
  }
- return [...due.values()]
+ return db.missed=missed
+}
+function reviewItems(){
+ return Object.entries(mistakes()).filter(([id,due])=>due&&lessons[id]).map(([id])=>lessons[id])
+}
+function recent(e,i){
+ const content=`<span class="tile">${I(e.score==null?'BookOpen':'PenLine')}</span><span><b>${esc(e.title)}</b><small>${esc(e.level)} · ${e.date.split('-').reverse().join('-')}</small></span><b>${e.score==null?'Gelezen':e.score+' / '+e.n}</b>`;
+ if(e.score==null)return '<div class="line">'+content+'</div>';
+ return btn('details',content+I('ChevronRight'),'line recent','data-i="'+i+'"')
+}
+let historyIndex;
+function details(){
+ const e=db.history[historyIndex];
+ if(!e)return progress();
+ const rows=JSON.parse(e.results||'[]');
+ return `<section class="panel summary report">${btn('progress',I('ArrowLeft')+'Je voortgang','link')}
+ <h1>${esc(e.title)}</h1><p>${esc(e.level)} · ${e.date.split('-').reverse().join('-')} · ${e.score} van ${e.n} goed</p>
+ ${rows.map(([id,answer,status],i)=>{
+ const [level,type,ja,kana,nl]=lessons[id],good=status===1;
+ return `<div class="questionLog"><div class="row"><small>${i+1} · ${level} · ${label(type)}</small>
+ <b class="${good?'yes':'no'}">${I(good?'CircleCheck':'CircleX')}${good?'Goed':status===2?'Overgeslagen':'Fout'}</b></div>
+ <h3>${esc(nl)} ${type==='kanji'?'<span lang="ja">'+esc(kana)+'</span>':''}</h3>
+ <small>Jouw antwoord</small><div lang="ja">${esc(answer===null?ja:answer)||'—'}</div>
+ ${good?'':'<small>Juiste antwoord</small><div lang="ja">'+esc(ja)+'</div>'}</div>`
+ }).join('')||'<p>Van deze eerdere oefening is alleen de score bewaard.</p>'}
+ ${btn('progress','Terug naar voortgang','outline')}</section>`
 }
 function review(count){
  const items=reviewItems(),n=items.length;
@@ -71,7 +102,7 @@ function review(count){
 function progress(){
  let due=reviewItems().length,cards=Object.values(db.cards),sum=k=>cards.reduce((n,x)=>n+x[k],0),n=sum('seen'),right=sum('good');
  return `<h1 class="pageTitle">Je voortgang</h1>${week()}<div class="stats">${[[Object.values(db.days).reduce((a,b)=>a+b,0),'Oefeningen'],[n,'Beantwoord'],[n?Math.round(right/n*100)+'%':'–','Goed']].map(([v,t])=>`<div class="panel"><h2>${v}</h2>${t}</div>`).join('')}${btn('review',`<strong>${due}</strong><span>Te herhalen ${I('ChevronRight')}</span>`,'panel review',due?'':'disabled')}</div>
- <section class="panel summary"><h2>Recente oefeningen</h2>${db.history.slice(0,12).map(e=>`<div class="line"><span class="tile">${I(e.score==null?'BookOpen':'PenLine')}</span><div><b>${esc(e.title)}</b><small>${esc(e.level)} · ${e.date.split('-').reverse().join('-')}</small></div><b>${e.score==null?'Gelezen':e.score+' / '+e.n}</b></div>`).join('')||`<p>Na je eerste oefening zie je hier je resultaten.</p>${btn('write','Start met schrijven'+arrow,'link')}`}</section>
+ <section class="panel summary"><h2>Recente oefeningen</h2>${db.history.slice(0,12).map(recent).join('')||`<p>Na je eerste oefening zie je hier je resultaten.</p>${btn('write','Start met schrijven'+arrow,'link')}`}</section>
  <p class="foot">Elke dag waarop je minstens één oefening afmaakt telt één keer mee. ${cloudUser?'Je account is gekoppeld.':'Je voortgang staat in deze browser.'}</p>`
 }
 function go(next,force=false){
@@ -81,15 +112,16 @@ function go(next,force=false){
 }
 function render(){
  header();main.className=page;
- main.innerHTML=({home,write:config,read:library,add:addForm,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
+ main.innerHTML=({home,write:config,read:library,add:addForm,details,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
  if(page==='quiz'&&$('#typed')&&!quiz.feedback){composing=false;$('#typed').focus({preventScroll:true})}
  if(page==='reader')bindReader();
 }
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let i=Math.floor(Math.random()*(j+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(retry,isReview=false){
  let pool=lessons.filter(x=>x[0]===opt.level&&x[1]===opt.type);
- let queue=retry?shuffle(retry):pool.map(x=>[x,-Math.log(Math.random())/(1+6*(db.cards[x[2]]?.debt||0))]).sort((a,b)=>a[1]-b[1]).slice(0,opt.count).map(x=>x[0]);
- quiz={queue,pool,isReview,index:0,wrong:[],correct:0};nextItem()
+ const due=mistakes();
+ let queue=retry?shuffle(retry):pool.map(x=>[x,-Math.log(Math.random())/(1+6*Number(!!due[lessons.indexOf(x)]))]).sort((a,b)=>a[1]-b[1]).slice(0,opt.count).map(x=>x[0]);
+ quiz={queue,pool,isReview,index:0,wrong:[],results:[],correct:0};nextItem()
 }
 function nextItem(){
  let q=quiz;q.item=q.queue[q.index];q.feedback=null;q.answer='';
@@ -103,7 +135,7 @@ function question(){
  return `<section class="panel session"><div class="topline">${btn(q.isReview?'progress':'write',I('X'),'round','aria-label="Sluiten"')}<b>${level} · ${label(t)}</b><progress value="${q.index+Number(!!f)}" max="${q.queue.length}"></progress><b>${q.index+1} / ${q.queue.length}</b></div>
  <div class="prompt"><p>${opt.mode==='choice'?'Kies de juiste vertaling':opt.mode==='draw'?'Schrijf in het Japans':'Typ in het Japans'}</p><h2>${esc(nl)}</h2>${t==='kanji'?`<span lang="ja">${esc(kana)}</span>`:''}</div>
  ${opt.mode==='choice'?`<div class="answers">${q.choices.map((x,i)=>btn('answer',esc(x[2]),f?(x===q.item?'yes':q.answer===x[2]?'no':''):'',`lang="ja" data-i="${i}" ${f?'disabled':''}`)).join('')}</div>`:
- `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" placeholder="日本語" ${f?'readonly':''}>${esc(q.answer)}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f&&opt.mode==='draw'?'<small class="inktip">Kies op je iPad het Japanse handschrifttoetsenbord. Schrijf je hele antwoord in één keer.</small>':''}`}
+ `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea maxlength="180" rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" placeholder="日本語" ${f?'readonly':''}>${esc(q.answer)}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f&&opt.mode==='draw'?'<small class="inktip">Kies op je iPad het Japanse handschrifttoetsenbord. Schrijf je hele antwoord in één keer.</small>':''}`}
  ${f?`<div class="feedback ${f.correct?'yes':'no'}"><b>${I(f.correct?'CircleCheck':'CircleX')}${f.correct?'Goed gedaan!':f.skip?'Overgeslagen':'Nog even oefenen'}</b><div lang="ja">${esc(ja)}</div><span lang="ja">${esc(kana)}</span>
  ${!f.correct&&!f.skip&&opt.mode!=='choice'?btn('accept','Toch goed rekenen','link'):''}</div>`:''}
  <div class="bottom">${f?btn('next',q.index+1===q.queue.length?'Bekijk resultaat'+arrow:'Volgende'+arrow,'primary'):btn('skip','Overslaan','link')}</div></section>`
@@ -120,21 +152,25 @@ function grade(val,skip=false){
 }
 function advance(){
  const q=quiz;if(!q.feedback)return;
+ const id=lessons.indexOf(q.item),f=q.feedback;
+ const due=mistakes();
+ if(!f.skip)due[id]=!f.correct;
+ q.results.push([id,q.answer===q.item[2]?null:q.answer,f.correct?1:f.skip?2:0]);
  let card=db.cards[q.item[2]]||={seen:0,good:0,debt:0};
  card.kind=q.item[1];card.level=q.item[0];card.seen++;if(q.isReview)card.reviewed=Date.now();
- if(q.feedback.correct){q.correct++;card.good++;card.debt=q.isReview?0:Math.max(0,card.debt-1)}
- else{q.wrong.push(q.item);card.debt=Math.min(5,card.debt+2)}
- if(++q.index<q.queue.length){save();nextItem()}else{complete({title:q.isReview?"Herhaling":label(opt.type),level:q.isReview?"Gemengd":opt.level,score:q.correct,n:q.queue.length});go('result',true)}
+ if(q.feedback.correct){q.correct++;card.good++;card.debt=0}
+ else if(!f.skip){q.wrong.push(q.item);card.debt=1}
+ if(++q.index<q.queue.length){save();nextItem()}else{complete({results:JSON.stringify(q.results),title:q.isReview?"Herhaling":label(opt.type),level:q.isReview?"Gemengd":opt.level,score:q.correct,n:q.queue.length});go('result',true)}
 }
 function result(){
  let q=quiz,p=Math.round(q.correct/q.queue.length*100);
- return `<section class="panel summary center"><span class="tile">${I('Trophy')}</span><h1>Oefening afgerond</h1><div class="score">${p}%</div><h3>${q.correct} van de ${q.queue.length} goed</h3><p>${q.wrong.length?'Je fouten komen vaker terug in volgende oefeningen.':'Alles goed, uitstekend gedaan!'}</p>
+ return `<section class="panel summary center"><span class="tile">${I('Trophy')}</span><h1>Oefening afgerond</h1><div class="score">${p}%</div><h3>${q.correct} van de ${q.queue.length} goed</h3><p>${q.wrong.length?'Je fouten komen vaker terug in volgende oefeningen.' :q.correct===q.queue.length?'Alles goed, uitstekend gedaan!':'Je hebt vragen overgeslagen.'}</p>
  ${q.wrong.length?btn('retry','Herhaal je fouten'+I('RotateCcw'),'primary'):q.isReview?btn('progress','Naar voortgang'+arrow,'primary'):btn('start','Nog een ronde'+arrow,'primary')} ${btn('home','Naar overzicht','link')}
  ${q.wrong.map(x=>`<div class="line"><div lang="ja">${esc(x[2])}<small>${esc(x[3])}</small></div><span>${esc(x[4])}</span></div>`).join('')}</section>`
 }
 
-function annotate(w,r){
- if(!opt.ruby||!r||w===r||!/[一-龯々]/.test(w))return esc(w);
+function annotate(w,r,visible=opt.ruby){
+ if(!visible||!r||w===r||!/[一-龯々]/.test(w))return esc(w);
  // Keep matching kana outside the ruby so the reading sits over the kanji.
  let a=0,b=0;
  while(a<r.length-1&&w[a]===r[a])a++;
@@ -154,6 +190,7 @@ document.addEventListener('click',e=>{
  case 'account':if(['quiz','reader','add'].includes(page)){notice('Rond je oefening af voordat je van profiel wisselt.');break}account();break;
  case 'guest':db.guest=true;save();modal.close();if(page==='home')render();notice('Je oefent lokaal in deze browser.');break;
  case 'pick':opt[k]=['count','length'].includes(k)?Number(v):v;prefs();for(let el of b.parentNode.children){el.classList.toggle('selected',el===b);el.setAttribute('aria-pressed',el===b)}break;
+ case 'details':historyIndex=+i;go('details');break;
  case 'review':review(+i);break;
  case 'start':start();break;
  case 'retry':start(q.wrong,q.isReview);break;

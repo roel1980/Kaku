@@ -151,13 +151,15 @@ function openBook(id){
  const i=words.push(segment)-1;
  return `<span class="word" tabindex="0" data-i="${i}">${esc(segment)}</span>`
  }).join(''))};
- go('reader',true)
+ go('reader',true);
+ if(!loading)loading=loadReadings().catch(err=>{loading=null;throw err});
+ loading.catch(()=>{})
 }
 function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
  <h1>${esc(story.title)}</h1><article lang="ja">${story.paragraphs.map(p=>`<p>${p}</p>`).join('')}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
- <aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een stukje tekst om de Nederlandse woordbetekenissen te zien.</p></div></aside></div>`
+ <aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku alleen je selectie met MyMemory.</small></aside></div>`
 }
 async function toggleRuby(){
  const button=$('[data-action=furigana]');
@@ -172,35 +174,95 @@ async function toggleRuby(){
  $('article').classList.toggle('ruby',opt.ruby);
  for(const el of $$('.word')){
  const w=words[el.dataset.i];
- if(/[一-龯々]/.test(w))el.innerHTML=annotate(w,readings.get(w))
+ if(/[一-龯々]/.test(w))el.innerHTML=opt.ruby?pronounce(w):esc(w)
  }
 }
-function explain(nodes){
- const selected=nodes.map(n=>words[n.dataset.i]);
- const panel=$('#translation');
- const phrase=selected.join('');
- const terms=meanings.has(phrase)?[phrase]:[...new Set(selected)];
- panel.innerHTML=terms.map(w=>`<p><strong lang="ja">${esc(w)}</strong><span>${esc(meanings.get(w)||'Geen lokale betekenis gevonden.')}</span></p>`).join('');
- panel.scrollTop=0
+const segmentWords=new Intl.Segmenter('ja',{granularity:'word'});
+function pronounce(text){
+ let output='';
+ for(const {segment:w,index} of segmentWords.segment(text)){
+ const explicit=/^[（(]([ぁ-ゖー]+)[）)]/.exec(text.slice(index+w.length));
+ const pronunciation=explicit?.[1]||readings.get(w);
+ if(pronunciation)output+=annotate(w,pronunciation,true);
+ else for(const ch of w)output+=annotate(ch,readings.get(ch),true)
+ }
+ return output
+}
+const memo=new Map();
+let lookup;
+async function translateSelection(text,signal){
+ if(meanings.has(text))return meanings.get(text);
+ if(memo.has(text))return memo.get(text);
+ const url=new URL('https://api.mymemory.translated.net/get');
+ url.searchParams.set('q',text);url.searchParams.set('langpair','ja|nl');
+ const res=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+ if(!res.ok)throw Error('offline');
+ const data=await res.json(),result=data.responseData?.translatedText;
+ if(data.quotaFinished||Number(data.responseStatus)===429)throw Error('limit');
+ if(Number(data.responseStatus)!==200||!result)throw Error('unavailable');
+ const decoded=result.replace(/&#(x[\da-f]+|\d+);/gi,(_,code)=>String.fromCodePoint(code[0]==='x'?parseInt(code.slice(1),16):Number(code))).replaceAll('&quot;','"').replaceAll('&amp;','&');
+ if(memo.size>=100)memo.delete(memo.keys().next().value);
+ memo.set(text,decoded);
+ return decoded
+}
+async function explain(text){
+ if(!text)return;
+ lookup?.abort();
+ const request=lookup=new AbortController(),panel=$('#translation');
+ panel.innerHTML='<div lang="ja" class="selectedText"></div><p class="dutch">Vertalen…</p>';
+ panel.scrollTop=0;
+ const source=panel.firstChild,target=panel.lastChild;
+ source.textContent=text;
+ (loading??=loadReadings()).then(()=>{source.innerHTML=pronounce(text)}).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
+ const timeout=setTimeout(()=>request.abort(),15000);
+ try{
+ const parts=[];
+ for(const sentence of text.split(/(?<=[。！？])|\n/u)){
+ if(!sentence.trim())continue;
+ if(new Blob([sentence]).size>500)throw Error('length');
+ const last=parts.length-1;
+ if(last>=0&&new Blob([parts[last],sentence]).size<=500)parts[last]+=sentence;
+ else parts.push(sentence)
+ }
+ const translations=[];
+ for(const part of parts){
+ if(request.signal.aborted)throw Error();
+ translations.push(await translateSelection(part,request.signal))
+ }
+ target.textContent=translations.join(' ')
+ }catch(error){
+ target.textContent=error.message==='length'?'Deze zin is te lang voor de vertaaldienst. Selecteer een korter fragment.':error.message==='limit'?'De gratis vertaallimiet is bereikt. Probeer het later opnieuw.':'Vertalen lukt nu niet. Controleer je verbinding en probeer het opnieuw.';
+ if(error.message!=='length'){
+ const retry=document.createElement('button');retry.className='link';retry.textContent='Opnieuw proberen';
+ retry.onclick=()=>explain(text);target.after(retry)
+ }
+ }finally{clearTimeout(timeout)}
 }
 function bindReader(){
+ memo.clear();
  const show=e=>{
  const el=e.target.closest('.word');if(!el||!getSelection().isCollapsed)return;
- $('.word.focus')?.classList.remove('focus');el.classList.add('focus');explain([el])
+ clearTimeout(transTimer);
+ $('.word.focus')?.classList.remove('focus');el.classList.add('focus');explain(words[el.dataset.i])
  };
  $('article').onclick=show;
  $('article').onkeydown=e=>{if(e.key==='Enter')show(e)}
+}
+function plainSelection(range){
+ const fragment=range.cloneContents();
+ fragment.querySelectorAll('rt,rp').forEach(n=>n.remove());
+ fragment.querySelectorAll('p').forEach(n=>n.append('\n'));
+ return fragment.textContent.trim()
 }
 document.addEventListener('selectionchange',()=>{
  clearTimeout(transTimer);
  transTimer=setTimeout(()=>{
  const sel=getSelection(),article=$('article');
  if(!article||!sel.rangeCount||sel.isCollapsed||!article.contains(sel.anchorNode)||!article.contains(sel.focusNode))return;
- const range=sel.getRangeAt(0);
+ const text=plainSelection(sel.getRangeAt(0));
  $('.word.focus')?.classList.remove('focus');
- const nodes=$$('.word').filter(el=>range.intersectsNode(el));
- if(nodes.length)explain(nodes)
- },120)
+ if(text)explain(text)
+ },550)
 });
 function readDone(){
  return `<section class="panel summary center"><span class="tile">${I('BookOpen')}</span><h1>Verhaal uitgelezen</h1><p>${esc(story.title)}</p>${btn('read','Mijn verhalen'+arrow,'primary')}${btn('home','Naar overzicht','link')}</section>`
