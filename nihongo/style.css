@@ -164,3 +164,7 @@ body:has(.drill){overflow-x:clip}
 .sentence.spoken{background:#e5f1ff;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .readerbox .spoken .speaking,.readerbox .spoken .speaking rt{background:#165dd4;color:white;border-radius:4px}
 @media(max-width:530px){.speaker{padding-inline:6px}.transport{gap:0}.transport button{width:37px}.transport #speak{width:42px}.speechOptions label,#position,#tempo{font-size:12px}.speechOptions label{gap:4px}.speechOptions svg{display:none}.speechOptions{gap:4px}.transport{flex-wrap:wrap}}
+#voiceInfo{flex:none;color:var(--blue);width:40px;margin-right:auto}
+#voiceInfo svg{display:block;width:18px}
+.speechOptions{gap:4px}
+@media(max-width:470px){.speechOptions{flex-wrap:wrap}.speechOptions label:first-child{max-width:calc(100% - 46px)}}

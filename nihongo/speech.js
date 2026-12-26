@@ -22,7 +22,7 @@ function speakerControls(){
  <span id="position"></span>
  <select id="tempo" aria-label="Spreeksnelheid">${[.5,.75,1,1.25,1.5].map(n=>`<option value="${n}">${String(n).replace('.',',')}×</option>`).join('')}</select>
  </div>
- <div class="speechOptions"><label>${I('Volume2')}<select id="voice" aria-label="Japanse stem"></select></label>
+ <div class="speechOptions"><label>${I('Volume2')}<select id="voice" aria-label="Japanse stem"></select></label><button id="voiceInfo" aria-label="Informatie over Japanse stemmen">${I('Info')}</button>
  <label><input id="shadow" type="checkbox">Pauze na iedere zin</label></div>
  <div id="speechMessage" role="status"></div></section>`
 }
@@ -54,14 +54,34 @@ function bindSpeaker(){
  const key=dbKey+'.speech',options=readLocal(key)||{};
  speed.value=String(options.speed||1);shadow.checked=!!options.shadow;
  let voices=[],at=0,current=null,state='idle',highlighted,marked,disposed=false;
+ function labelFor(v){
+ const name=v.name||'Japans';
+ if(/premium|enhanced|verbeterd|compact|高品質|拡張/i.test(name))return name;
+ const tags=String(v.voiceURI).toLowerCase().split(/[^a-z]+/);
+ const quality=tags.includes('enhanced')?'verbeterd':tags.includes('premium')?'premium':tags.includes('compact')?'compact':'';
+ return quality?name+' ('+quality+')':name
+ }
  function refresh(){
  voices=synth.getVoices().filter(v=>/^ja([-_]|$)/i.test(v.lang)&&v.localService!==false);
- voices.sort((a,b)=>quality(b)-quality(a));
- function quality(v){return /premium|高品質|uitgebreid|enhanced|拡張/i.test(v.name)?2:Number(v.default)}
- voice.innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join(''):'<option>Japans</option>';
- voice.selectedIndex=Math.max(0,voices.findIndex(v=>v.voiceURI===options.voice));
- voice.disabled=voices.length<2;
- if(voices.length)message.textContent=''
+ const labels=voices.map(labelFor);
+ const keys=voices.map(v=>JSON.stringify([v.voiceURI,v.name,v.lang]));
+ const variants=keys.map((key,i)=>JSON.stringify([key,keys.slice(0,i).filter(k=>k===key).length]));
+ const choices=labels.map((label,i)=>{
+ const n=labels.slice(0,i+1).filter(x=>x===label).length;
+ return labels.indexOf(label)===labels.lastIndexOf(label)?label:label+' · '+n
+ });
+ voice.innerHTML='<option value="auto">Automatisch</option>'+choices.map((name,i)=>`<option value="${i}">${esc(name)}</option>`).join('');
+ const index=options.variant?variants.indexOf(options.variant):voices.findIndex(v=>v.voiceURI===options.voice);
+ voice.value=index<0?'auto':String(index);
+ voice.onchange=()=>{
+ options.variant=variants[voice.value]||'auto';
+ options.voice=voices[voice.value]?.voiceURI||'';
+ changeSetting()
+ };
+ $('#voiceInfo').onclick=()=>{
+ const list=voices.map((v,i)=>`<p><b>${esc(choices[i])}</b><small>${esc(v.voiceURI||'Geen stem-ID beschikbaar')}</small></p>`).join('');
+ dialog(`<h2>Japanse stemmen</h2><p>Bij Automatisch kiest de browser een stem voor Japans. De lijst hieronder toont de lokale stemmen die de browser aan Kaku doorgeeft.</p>${list||'<p>Er zijn geen lokale Japanse stemmen gemeld.</p>'}<p>Nummers onderscheiden gelijke namen. Ze zeggen niets over de kwaliteit. Vergelijk de stemmen met de herhaalknop.</p>`)
+ };
  }
  function remember(){
  try{localStorage.setItem(key,JSON.stringify(options))}catch{}
@@ -102,7 +122,7 @@ function bindSpeaker(){
  const tokens=Array.from(line.querySelectorAll('.word'));
  const speech=current=new SpeechSynthesisUtterance(text);
  speech.lang='ja-JP';speech.rate=Number(speed.value);
- if(voices[voice.selectedIndex])speech.voice=voices[voice.selectedIndex];
+ if(voices[voice.value])speech.voice=voices[voice.value];
  highlighted=line;line.classList.add('spoken');follow(line);
  state='playing';update();
  speech.onboundary=e=>{
@@ -134,8 +154,9 @@ function bindSpeaker(){
  else speak(state==='ended'?0:state==='waiting'?at+1:at)
  };
  prev.onclick=()=>speak(at-1);next.onclick=()=>speak(at+1);again.onclick=()=>speak(at);
- speed.onchange=voice.onchange=()=>{
- options.speed=Number(speed.value);options.voice=voices[voice.selectedIndex]?.voiceURI||'';remember();
+ speed.onchange=changeSetting;
+ function changeSetting(){
+ options.speed=Number(speed.value);remember();
  if(state==='playing')speak(at);
  else if(state==='paused'){cancel();state='idle';update()}
  };
