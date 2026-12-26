@@ -160,7 +160,10 @@ body:has(.drill){overflow-x:clip}
 .speechOptions label:last-child{flex:none;cursor:pointer}
 .speechOptions svg{width:19px;flex:none;color:var(--blue)}
 #shadow{accent-color:var(--blue);width:18px;height:18px;margin:0}
-#speechMessage:not(:empty){font-size:14px;line-height:1.55;padding:4px 0 9px;color:var(--sub)}
+#speechMessage progress{flex:1;min-width:60px;height:7px;appearance:none;-webkit-appearance:none;border:0;border-radius:8px;overflow:hidden;background:#dce7fa}
+#speechMessage progress::-webkit-progress-bar{background:#dce7fa}
+#speechMessage progress:indeterminate{appearance:auto;-webkit-appearance:auto;accent-color:var(--blue)}
+#speechMessage:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px;line-height:1.55;padding:4px 0 9px;color:var(--sub)}
 .sentence.spoken{background:#e5f1ff;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .readerbox .spoken .speaking,.readerbox .spoken .speaking rt{background:#165dd4;color:white;border-radius:4px}
 @media(max-width:530px){.speaker{padding-inline:6px}.transport{gap:0}.transport button{width:37px}.transport #speak{width:42px}.speechOptions label,#position,#tempo{font-size:12px}.speechOptions label{gap:4px}.speechOptions svg{display:none}.speechOptions{gap:4px}.transport{flex-wrap:wrap}}

@@ -182,6 +182,33 @@ function annotate(w,r,visible=opt.ruby){
  while(b<r.length-a-1&&w.at(-1-b)===r.at(-1-b))b++;
  return `${esc(w.slice(0,a))}<ruby>${esc(w.slice(a,w.length-b))}<rt>${esc(r.slice(a,r.length-b))}</rt></ruby>${esc(w.slice(w.length-b))}`
 }
+// The iPad keyboard can consume a click when it commits a candidate and closes.
+function checkWritten(){
+ const field=$('#typed');
+ if(!field||field.readOnly||field.dataset.checking)return;
+ field.dataset.checking='1';
+ let timer;
+ function finish(){
+ clearTimeout(timer);
+ field.removeEventListener('compositionend',committed);
+ if(!field.isConnected)return;
+ delete field.dataset.checking;
+ if(document.activeElement!==field)composing=false;
+ if(!composing)grade(field.value)
+ }
+ function committed(){clearTimeout(timer);timer=setTimeout(finish,0)}
+ field.addEventListener('compositionend',committed);
+ timer=setTimeout(finish,composing?250:0);
+ field.blur()
+}
+document.addEventListener('touchend',e=>{
+ const button=e.target.closest('[data-action="check"]');
+ if(!button||button.disabled||e.touches.length||e.changedTouches.length!==1)return;
+ const t=e.changedTouches[0];
+ if(!button.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
+ e.preventDefault();
+ checkWritten()
+},{passive:false});
 document.addEventListener('compositionstart',e=>{if(e.target.id==='typed')composing=true});
 document.addEventListener('compositionend',e=>{if(e.target.id==='typed')composing=false});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){if(e.target.id==='typed'&&!quiz.feedback&&!composing&&e.keyCode!==229&&opt.mode==='write'&&!e.shiftKey){e.preventDefault();grade(e.target.value)}if(e.target.id==='nick')setName()}});
@@ -206,7 +233,7 @@ document.addEventListener('click',e=>{
  case 'start':start();break;
  case 'retry':start(q.wrong,q.isReview);break;
  case 'answer':grade(q.choices[+i][2]);break;
- case 'check':grade($('#typed')?.value);break;
+ case 'check':checkWritten();break;
  case 'skip':grade('',true);break;
  case 'accept':q.feedback.correct=true;render();break;
  case 'next':advance();break;

@@ -150,7 +150,13 @@ function bindSpeaker(){
  highlighted?.classList.remove('spoken');
  if(player){player.move(i);return}
  player=Kumo.create(lines,{
- note(t){message.textContent=t},
+ note(t,ready,target){
+ message.textContent=t;
+ const bar=document.createElement('progress');
+ bar.setAttribute('aria-label',target?'Audio klaar voor afspelen':'Audio laden');
+ if(target){bar.max=target;bar.value=ready}
+ message.append(bar)
+ },
  line(n){
  at=n;highlighted?.classList.remove('spoken');highlighted=lines[n];highlighted.classList.add('spoken');
  message.textContent='';update();follow(highlighted)

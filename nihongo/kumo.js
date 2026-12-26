@@ -137,8 +137,10 @@ function create(lines,ui){
  if(closed||paused||src||waiting||ready!==2)return;
  const job=jobs[at];if(!job.ids.length)return fail('empty');let seconds=0,p=at;
  while(p<jobs.length&&sounds.has(jobs[p]))seconds+=sounds.get(jobs[p++]).duration;
- if(!seconds||(!started&&jobs[p]?.ids.length&&seconds<13*rate&&p<jobs.length&&p-at<8)){
- ui.note(started?'Volgende regel voorbereiden…':'Kumo bereidt voor… '+Math.round(seconds)+' s audio klaar');
+ const target=13*rate;
+ if(!seconds||(!started&&jobs[p]?.ids.length&&seconds<target&&p<jobs.length&&p-at<8)){
+ if(started)ui.note('Volgende regel voorbereiden…');
+ else ui.note('Kumo bereidt voor… '+Math.floor(seconds)+' s audio klaar',seconds,target);
  return
  }
  clearTimeout(timer);started=true;
@@ -205,7 +207,7 @@ function create(lines,ui){
 
  }catch(e){fail(e)}
  }
- return {start,close,move,rate(n){rate=n;if(src)src.playbackRate.value=n},
+ return {start,close,move,rate(n){rate=n;if(src)src.playbackRate.value=n;else pump()},
  pause(){paused=true;clearTimeout(timer);ac.suspend().catch(fail)},
  resume(){paused=waiting=false;ac.resume().catch(fail);if(!src){guard();pump()}}}
 }
