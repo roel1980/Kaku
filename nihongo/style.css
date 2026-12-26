@@ -108,9 +108,9 @@ main.quiz{margin-top:15px}
 .fcFilter [aria-pressed=true]{color:var(--blue);background:#e8f1ff;border-color:#94baff}
 .flash h2{display:flex;align-items:center;gap:10px;font-size:22px;margin:26px 0 15px}
 .flash h2 svg{color:var(--blue)}
-.fcGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.fcPreview{padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:145px;font-size:19px;font-weight:540;line-height:1.55;overflow-wrap:anywhere;border-radius:18px}
-.fcPreview [lang=ja]{font-weight:400}
+
+
+
 .meter{display:inline-flex;align-items:center;gap:5px}
 .meter i{height:6px;border-radius:8px;width:28px;background:#dfe8f5}
 .meter .earned{background:var(--blue)}
@@ -140,8 +140,8 @@ body:has(.drill){overflow-x:clip}
 .left .fail,.right .pass{transform:scale(1.16)}
 .fcSession .foot{font-size:16px}
 @media(min-width:761px) and (max-width:990px){nav{gap:12px}nav button{font-size:13px;gap:4px}nav svg{width:17px}.bar{width:96%}.brand{font-size:23px;gap:4px}.brand img{width:35px}.account{gap:4px}}
-@media(max-width:920px){.fcGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.fcGrid{grid-template-columns:1fr}.stage{grid-template-columns:1fr 1fr;gap:24px 12px}.space{grid-area:1/1/2/3}.judge{width:60px;height:60px;justify-self:center}.fcFilter button{padding-inline:9px;gap:5px;font-size:14px}.fcFilter{gap:6px}.flash .primary{padding:0 12px;font-size:14px}.fcSession .foot{font-size:14px}.side{min-height:36dvh}}
+@media(max-width:920px){}
+@media(max-width:650px){.stage{grid-template-columns:1fr 1fr;gap:24px 12px}.space{grid-area:1/1/2/3}.judge{width:60px;height:60px;justify-self:center}.fcFilter button{padding-inline:9px;gap:5px;font-size:14px}.fcFilter{gap:6px}.flash .primary{padding:0 12px;font-size:14px}.fcSession .foot{font-size:14px}.side{min-height:36dvh}}
 @media(max-width:420px){nav button{font-size:10px;gap:4px}}
 @media(prefers-reduced-motion:reduce){.flip,.fly,.judge{transition:none}}
 
@@ -168,3 +168,14 @@ body:has(.drill){overflow-x:clip}
 #voiceInfo svg{display:block;width:18px}
 .speechOptions{gap:4px}
 @media(max-width:470px){.speechOptions{flex-wrap:wrap}.speechOptions label:first-child{max-width:calc(100% - 46px)}}
+
+:root{background:#fff;color-scheme:light}
+body{min-height:100vh;background:#f6f9fd}
+header{padding-top:env(safe-area-inset-top)}
+.fcList{padding:0 clamp(16px,2.4vw,30px);margin:18px 0}
+.flash .fcList h2{margin:0;padding:16px 0;font-size:19px}
+.fcRow{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:50px;padding:10px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.fcRow [lang=ja]{font-size:18px}
+.fcRow .meter{flex:none;font-variant-numeric:tabular-nums}
+.fcRow .meter b{min-width:26px;text-align:right}
+@media(max-width:520px){.fcRow .meter i{width:14px}}

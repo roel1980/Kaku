@@ -35,8 +35,8 @@ function flash(){
  const groups=['write','read'].map(side=>{
  const list=shown.filter(c=>c.side===side);
  if(!list.length)return '';
- return '<h2>'+I(side==='write'?'PenLine':'BookOpen')+deckNames[side]+'</h2><div class="fcGrid">'+list.map(c=>
- `<div class="panel fcPreview"><div lang="${side==='read'?'ja':'nl'}">${esc(side==='read'?c.ja:c.nl)}</div>${meter(c)}</div>`).join('')+'</div>'
+ return '<section class="panel fcList"><h2>'+I(side==='write'?'PenLine':'BookOpen')+deckNames[side]+'</h2><div role="list">'+list.map(c=>
+ `<div class="fcRow" role="listitem"><div lang="${side==='read'?'ja':'nl'}">${esc(side==='read'?c.ja:c.nl)}</div>${meter(c)}</div>`).join('')+'</div></section>'
  }).join('');
  return `<div class="heading"><h1>Flashcards</h1>${btn('drill','Start quiz'+arrow,'primary',shown.length?'':'disabled')}</div>
  <div class="fcFilter">${Object.keys(deckNames).map(k=>btn('deck',deckNames[k]+' <b>'+activeCards(k).length+'</b>','',`data-key="${k}" aria-pressed="${filterDeck===k}"`)).join('')}</div>

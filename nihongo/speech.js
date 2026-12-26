@@ -2,7 +2,8 @@
 let stopReader;
 const sentenceBreaks=new Intl.Segmenter('ja',{granularity:'sentence'});
 function spokenParagraph(line){
- return Array.from(sentenceBreaks.segment(line),({segment:sentence})=>{
+ return Array.from(sentenceBreaks.segment(line.replaceAll('モーニング娘。','モーニング娘＿')),({segment:sentence})=>{
+ sentence=sentence.replaceAll('モーニング娘＿','モーニング娘。');
  const content=Array.from(segmentWords.segment(sentence),({segment,index,isWordLike})=>{
  if(!isWordLike)return esc(segment);
  const i=words.push(segment)-1;
@@ -48,12 +49,12 @@ function bindSpeaker(){
  const synth=window.speechSynthesis,play=$('#speak'),prev=$('#prevLine'),next=$('#nextLine'),again=$('#repeatLine'),
  speed=$('#tempo'),voice=$('#voice'),shadow=$('#shadow'),message=$('#speechMessage'),position=$('#position');
  const lines=$$('.sentence').filter(n=>n.querySelector('.word'));
- if(!synth||!window.SpeechSynthesisUtterance||!lines.length){
+ if(!lines.length){
  $('.speaker').textContent='Voorlezen is hier niet beschikbaar.';return
  }
  const key=dbKey+'.speech',options=readLocal(key)||{};
  speed.value=String(options.speed||1);shadow.checked=!!options.shadow;
- let voices=[],at=0,current=null,state='idle',highlighted,marked,disposed=false;
+ let player=null,voices=[],at=0,current=null,state='idle',highlighted,marked,disposed=false;
  function labelFor(v){
  const name=v.name||'Japans';
  if(/enhanced/i.test(name))return name.replace(/enhanced/i,'verbeterd');
@@ -79,7 +80,7 @@ function bindSpeaker(){
  }
  function refresh(){
  const seen=new Set();
- voices=synth.getVoices().filter(v=>{
+ voices=(synth?.getVoices()||[]).filter(v=>{
  if(!/^ja([-_]|$)/i.test(v.lang)||v.localService===false)return false;
  const id=JSON.stringify([v.name,v.lang,v.voiceURI]);
  if(v.voiceURI&&seen.has(id))return false;
@@ -92,24 +93,25 @@ function bindSpeaker(){
  const n=labels.slice(0,i+1).filter(x=>x===label).length;
  return labels.indexOf(label)===labels.lastIndexOf(label)?label:label+' · '+n
  });
- voice.innerHTML='<option value="auto">Automatisch</option>'+choices.map((name,i)=>`<option value="${i}">${esc(name)}</option>`).join('');
+ voice.innerHTML='<option value="kumo">Kumo</option><option value="auto">Automatisch</option>'+choices.map((name,i)=>`<option value="${i}">${esc(name)}</option>`).join('');
  if(appleTouch)voice.add(new Option('Via iPad · Spreek uit…','ipad'));
  let index=variants.indexOf(options.variant);
  if(index<0&&options.voice)index=voices.findIndex(v=>v.voiceURI===options.voice);
- voice.value=index<0?'auto':String(index);
+ voice.value=options.engine!=='system'?'kumo':index<0?'auto':String(index);
  voice.onchange=()=>{
  if(voice.value==='ipad'){
- voice.value=index<0?'auto':String(index);
+ voice.value=options.engine!=='system'?'kumo':index<0?'auto':String(index);
  systemReading();return
  }
+ options.engine=voice.value==='kumo'?'kumo':'system';
  index=voice.value==='auto'?-1:Number(voice.value);
  options.variant=variants[voice.value]||'auto';
  options.voice=voices[voice.value]?.voiceURI||'';
- changeSetting()
+ changeSetting(true)
  };
  $('#voiceInfo').onclick=()=>{
  const list=voices.map((v,i)=>`<p><b>${esc(choices[i])}</b><small>${esc(v.voiceURI||'Geen stem-ID beschikbaar')}</small></p>`).join('');
- dialog(`<h2>Japanse stemmen</h2><p>Bij Automatisch kiest de browser een stem voor Japans. De lijst hieronder toont de lokale stemmen die de browser aan Kaku doorgeeft.</p>${list||'<p>Er zijn geen lokale Japanse stemmen gemeld.</p>'}<p>Nummers onderscheiden gelijke namen. Ze zeggen niets over de kwaliteit. Vergelijk de stemmen met de herhaalknop.</p>`)
+ dialog(`<h2>Japanse stemmen</h2><p>Kumo maakt de spraak op je apparaat. De eerste download is ongeveer 105 MB. Je verhaal blijft tijdens het voorlezen op je apparaat. De uitspraak van namen en kanji kan afwijken.</p><p><a href="https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX" target="_blank" rel="noopener noreferrer">Kokoro · Apache 2.0</a> · <a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener noreferrer">ONNX Runtime · MIT</a></p><p>Bij Automatisch kiest de browser een stem voor Japans. De lijst hieronder toont de lokale stemmen die de browser aan Kaku doorgeeft.</p>${list||'<p>Er zijn geen lokale Japanse stemmen gemeld.</p>'}<p>Nummers onderscheiden gelijke namen. Ze zeggen niets over de kwaliteit. Vergelijk de stemmen met de herhaalknop.</p>`)
  };
  }
  function remember(){
@@ -135,13 +137,34 @@ function bindSpeaker(){
  marked?.classList.remove('speaking');marked=null
  }
  function cancel(){
+ player?.close();player=null;
  const active=current;current=null;
  if(active){synth.cancel();if(synth.paused)synth.resume()}
  clearWord()
  }
  function speak(i){
  if(disposed||!lines[i])return;
- cancel();at=i;state='idle';message.textContent='';
+ if(voice.value==='kumo'){
+ if(current)cancel();
+ at=i;state='playing';update();
+ highlighted?.classList.remove('spoken');
+ if(player){player.move(i);return}
+ player=Kumo.create(lines,{
+ note(t){message.textContent=t},
+ line(n){
+ at=n;highlighted?.classList.remove('spoken');highlighted=lines[n];highlighted.classList.add('spoken');
+ message.textContent='';update();follow(highlighted)
+ },
+ shadow:()=>shadow.checked,
+ wait(){state='waiting';message.textContent='Zeg de zin na. Tik op afspelen voor de volgende zin.';update()},
+ error(t){player=null;highlighted?.classList.remove('spoken');state='idle';message.textContent=t;update()},
+ end(){player=null;highlighted?.classList.remove('spoken');state='ended';message.textContent='Einde van het verhaal.';update()}
+ });
+ player.start(i,+speed.value);return
+ }
+ cancel();at=i;state='idle';
+ if(!synth||!window.SpeechSynthesisUtterance){message.textContent='Kies Kumo om voor te lezen.';update();return}
+ message.textContent='';
  highlighted?.classList.remove('spoken');
  if(!voices.length)refresh();
  if(!voices.length&&synth.getVoices().length){
@@ -178,26 +201,33 @@ function bindSpeaker(){
  try{synth.speak(speech)}catch{speech.onerror()}
  }
  play.onclick=()=>{
+ if(player){
+ if(state==='playing'){player.pause();state='paused';message.textContent='Gepauzeerd.'}
+ else{state='playing';message.textContent='';player.resume()}
+ update();return
+ }
  if(state==='playing'){state='paused';synth.pause();update()}
  else if(state==='paused'&&current&&synth.speaking){state='playing';synth.resume();update()}
  else speak(state==='ended'?0:state==='waiting'?at+1:at)
  };
  prev.onclick=()=>speak(at-1);next.onclick=()=>speak(at+1);again.onclick=()=>speak(at);
- speed.onchange=changeSetting;
- function changeSetting(){
+ speed.onchange=()=>changeSetting(false);
+ function changeSetting(switched){
  options.speed=Number(speed.value);remember();
+ if(!switched&&player){player.rate(+speed.value);return}
+ if(switched&&state==='waiting'){cancel();return}
  if(state==='playing')speak(at);
- else if(state==='paused'){cancel();state='idle';update()}
+ else if(state==='paused'){cancel();state='idle';message.textContent='';highlighted?.classList.remove('spoken');update()}
  };
  shadow.onchange=()=>{options.shadow=shadow.checked;remember();if(!shadow.checked&&state==='waiting')message.textContent='Tik op afspelen om verder te lezen.'};
  function suspend(){
- if(document.hidden&&current){cancel();state='idle';update()}
+ if(document.hidden&&(current||player)){cancel();state='idle';highlighted?.classList.remove('spoken');message.textContent='';update()}
  }
- refresh();update();synth.addEventListener('voiceschanged',refresh);
+ refresh();update();synth?.addEventListener('voiceschanged',refresh);
  window.addEventListener('focus',refresh);
  document.addEventListener('visibilitychange',suspend);
  stopReader=()=>{
- disposed=true;cancel();window.removeEventListener('focus',refresh);synth.removeEventListener('voiceschanged',refresh);
+ disposed=true;cancel();window.removeEventListener('focus',refresh);synth?.removeEventListener('voiceschanged',refresh);
  document.removeEventListener('visibilitychange',suspend);stopReader=null
  }
 }
