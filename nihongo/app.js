@@ -111,6 +111,7 @@ function go(next,force=false){
  page=next;render();window.scrollTo(0,0)
 }
 function render(){
+ stopReader?.();
  header();main.className=page;
  main.innerHTML=({home,flash,drill,write:config,read:library,add:addForm,details,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
  if(page==='quiz'&&$('#typed')&&!quiz.feedback){composing=false;$('#typed').focus({preventScroll:true})}

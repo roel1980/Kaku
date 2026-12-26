@@ -144,20 +144,15 @@ for(const pair of `は onderwerp
 }
 function openBook(id){
  story=db.books[id];opt.ruby=false;
- const segmenter=new Intl.Segmenter('ja',{granularity:'word'});
  words=[];
- story={...story,paragraphs:story.text.split(/\n+/).map(line=>Array.from(segmenter.segment(line),({segment,isWordLike})=>{
- if(!isWordLike)return esc(segment);
- const i=words.push(segment)-1;
- return `<span class="word" tabindex="0" data-i="${i}">${esc(segment)}</span>`
- }).join(''))};
+ story={...story,paragraphs:story.text.split(/\n+/).map(spokenParagraph)};
  go('reader',true);
  if(!loading)loading=loadReadings().catch(err=>{loading=null;throw err});
  loading.catch(()=>{})
 }
 function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
- <h1>${esc(story.title)}</h1><article lang="ja">${story.paragraphs.map(p=>`<p>${p}</p>`).join('')}</article>
+ <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.paragraphs.map(p=>`<p>${p}</p>`).join('')}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
  <aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku alleen je selectie met MyMemory.</small></aside></div>`
 }
@@ -244,6 +239,7 @@ async function explain(text){
  }finally{clearTimeout(timeout)}
 }
 function bindReader(){
+ bindSpeaker();
  memo.clear();
  const show=e=>{
  const el=e.target.closest('.word');if(!el||!getSelection().isCollapsed)return;

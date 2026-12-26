@@ -144,3 +144,23 @@ body:has(.drill){overflow-x:clip}
 @media(max-width:650px){.fcGrid{grid-template-columns:1fr}.stage{grid-template-columns:1fr 1fr;gap:24px 12px}.space{grid-area:1/1/2/3}.judge{width:60px;height:60px;justify-self:center}.fcFilter button{padding-inline:9px;gap:5px;font-size:14px}.fcFilter{gap:6px}.flash .primary{padding:0 12px;font-size:14px}.fcSession .foot{font-size:14px}.side{min-height:36dvh}}
 @media(max-width:420px){nav button{font-size:10px;gap:4px}}
 @media(prefers-reduced-motion:reduce){.flip,.fly,.judge{transition:none}}
+
+.speaker{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:3;background:#f4f8ff;border:1px solid #d9e7fa;border-radius:18px;margin:0 0 24px;padding:8px 14px 4px;box-shadow:0 4px 12px #16356309;user-select:none;-webkit-user-select:none}
+.transport,.speechOptions,.speechOptions label{display:flex;align-items:center;gap:8px}
+.transport button{width:44px;color:var(--blue);flex:none}
+.transport button:hover{background:#e2edff}
+.transport svg{width:21px;height:21px}
+#speak{background:var(--blue);border-radius:50%;color:white}
+#speak.playing svg:first-child,#speak:not(.playing) svg:last-child{display:none}
+#position{color:var(--sub);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;margin-left:4px}
+.speaker select{font:inherit;color:var(--blue);border:none;cursor:pointer;background:transparent;min-width:0;max-width:100%;height:44px;opacity:1;text-overflow:ellipsis}
+#tempo{margin-left:auto;font-weight:650;font-size:15px}
+.speechOptions{justify-content:space-between;border-top:1px solid var(--line);margin-top:7px;gap:10px}
+.speechOptions label{min-width:0;font-size:14px;font-weight:520;color:var(--sub);white-space:nowrap;min-height:44px}
+.speechOptions label:last-child{flex:none;cursor:pointer}
+.speechOptions svg{width:19px;flex:none;color:var(--blue)}
+#shadow{accent-color:var(--blue);width:18px;height:18px;margin:0}
+#speechMessage:not(:empty){font-size:14px;line-height:1.55;padding:4px 0 9px;color:var(--sub)}
+.sentence.spoken{background:#e5f1ff;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.readerbox .spoken .speaking,.readerbox .spoken .speaking rt{background:#165dd4;color:white;border-radius:4px}
+@media(max-width:530px){.speaker{padding-inline:6px}.transport{gap:0}.transport button{width:37px}.transport #speak{width:42px}.speechOptions label,#position,#tempo{font-size:12px}.speechOptions label{gap:4px}.speechOptions svg{display:none}.speechOptions{gap:4px}.transport{flex-wrap:wrap}}

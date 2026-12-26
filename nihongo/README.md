@@ -33,3 +33,7 @@ Statische HTML, CSS en JavaScript zonder bouwstap. Serveer de map met een lokale
 ## Flashcards
 
 Bewaar een vraag bij het nakijken of in een recente oefening. Een leeskaart bewaar je bij de vertaling. De quiz gebruikt de gekozen groep en toont elke kaart één keer. Tik om te draaien en veeg links voor fout of rechts voor goed. De knoppen en pijltjestoetsen werken ook. Drie goede beoordelingen op verschillende kalenderdagen zonder tussentijdse fout laten de kaart verdwijnen. Een fout zet de teller terug op nul. Elke afgeronde quiz telt mee voor de streak.
+
+## Voorlezen
+
+Gebruik de speler boven het verhaal voor de lokale Japanse stemmen van je apparaat. Als de browser geen stemmenlijst geeft, vraagt de speler de standaardstem voor ja-JP. De zin licht op en de tekst scrolt mee. Woordmarkering is afhankelijk van de posities die de stem meldt. Verander je de snelheid of stem tijdens het afspelen, dan begint de huidige zin opnieuw. De ronde pijl herhaalt de zin. Met ‘Pauze na iedere zin’ kun je de uitspraak oefenen en zelf doorgaan met de afspeelknop. Je voorkeuren blijven in de browser bewaard.

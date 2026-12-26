@@ -1,0 +1,152 @@
+'use strict';
+let stopReader;
+const sentenceBreaks=new Intl.Segmenter('ja',{granularity:'sentence'});
+function spokenParagraph(line){
+ return Array.from(sentenceBreaks.segment(line),({segment:sentence})=>{
+ const content=Array.from(segmentWords.segment(sentence),({segment,index,isWordLike})=>{
+ if(!isWordLike)return esc(segment);
+ const i=words.push(segment)-1;
+ return `<span class="word" tabindex="0" data-i="${i}" data-offset="${index}">${esc(segment)}</span>`
+ }).join('');
+ return '<span class="sentence">'+content+'</span>'
+ }).join('')
+}
+function speakerControls(){
+ const svg=d=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+ return `<section class="speaker" aria-label="Voorlezen">
+ <div class="transport">
+ <button aria-label="Vorige zin" id="prevLine">${svg('M4 5h2v14H4z M19 4v16L8 12z')}</button>
+ <button aria-label="Voorlezen" id="speak">${svg('M6 3v18l15-9z')}${svg('M5 4h5v16H5z M14 4h5v16h-5z')}</button>
+ <button aria-label="Volgende zin" id="nextLine">${svg('M18 5h2v14h-2z M5 4v16l11-8z')}</button>
+ <button aria-label="Herhaal zin" title="Herhaal zin" id="repeatLine">${I('RotateCcw')}</button>
+ <span id="position"></span>
+ <select id="tempo" aria-label="Spreeksnelheid">${[.5,.75,1,1.25,1.5].map(n=>`<option value="${n}">${String(n).replace('.',',')}×</option>`).join('')}</select>
+ </div>
+ <div class="speechOptions"><label>${I('Volume2')}<select id="voice" aria-label="Japanse stem"></select></label>
+ <label><input id="shadow" type="checkbox">Pauze na iedere zin</label></div>
+ <div id="speechMessage" role="status"></div></section>`
+}
+// Keep offsets tied to the original text even when the displayed ruby changes.
+function speechLine(node){
+ const copy=node.cloneNode(true);
+ copy.querySelectorAll('rt').forEach(el=>el.remove());
+ const raw=copy.textContent,offsets=[];
+ let text='',last=0;
+ function append(end){
+ while(last<end){offsets.push(last);text+=raw[last++]}
+ }
+ // Explicit name readings such as 美咲（みさき） are spoken only once.
+ for(const m of raw.matchAll(/([一-龯々]+)[（(]([ぁ-ゖー]+)[）)]/gu)){
+ append(m.index);
+ text+=m[2];for(let j=0;j<m[2].length;j++)offsets.push(m.index);
+ last=m.index+m[0].length
+ }
+ append(raw.length);
+ return {text,offsets}
+}
+function bindSpeaker(){
+ const synth=window.speechSynthesis,play=$('#speak'),prev=$('#prevLine'),next=$('#nextLine'),again=$('#repeatLine'),
+ speed=$('#tempo'),voice=$('#voice'),shadow=$('#shadow'),message=$('#speechMessage'),position=$('#position');
+ const lines=$$('.sentence').filter(n=>n.querySelector('.word'));
+ if(!synth||!window.SpeechSynthesisUtterance||!lines.length){
+ $('.speaker').textContent='Voorlezen is hier niet beschikbaar.';return
+ }
+ const key=dbKey+'.speech',options=readLocal(key)||{};
+ speed.value=String(options.speed||1);shadow.checked=!!options.shadow;
+ let voices=[],at=0,current=null,state='idle',highlighted,marked,disposed=false;
+ function refresh(){
+ voices=synth.getVoices().filter(v=>/^ja([-_]|$)/i.test(v.lang)&&v.localService!==false);
+ voices.sort((a,b)=>quality(b)-quality(a));
+ function quality(v){return /premium|高品質|uitgebreid|enhanced|拡張/i.test(v.name)?2:Number(v.default)}
+ voice.innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join(''):'<option>Japans</option>';
+ voice.selectedIndex=Math.max(0,voices.findIndex(v=>v.voiceURI===options.voice));
+ voice.disabled=voices.length<2;
+ if(voices.length)message.textContent=''
+ }
+ function remember(){
+ try{localStorage.setItem(key,JSON.stringify(options))}catch{}
+ }
+ function update(){
+ const running=state==='playing';
+ play.classList.toggle('playing',running);
+ play.title=running?'Pauzeren':state==='ended'?'Opnieuw voorlezen':state==='idle'?'Voorlezen':'Verder lezen';
+ play.setAttribute('aria-label',play.title);
+ prev.disabled=at===0;next.disabled=at===lines.length-1;
+ position.textContent=(at+1)+' / '+lines.length
+ }
+ function follow(el){
+ const r=el.getClientRects()[0];if(!r)return;
+ const upper=$('.speaker').offsetHeight+36;
+ const bottom=innerWidth<=700?$('.translations').getBoundingClientRect().top-15:innerHeight-35;
+ if(r.top<upper||r.bottom>bottom){
+ window.scrollBy({top:r.top-upper-Math.max(0,(bottom-upper-70)/3),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ }
+ }
+ function clearWord(){
+ marked?.classList.remove('speaking');marked=null
+ }
+ function cancel(){
+ const active=current;current=null;
+ if(active){synth.cancel();if(synth.paused)synth.resume()}
+ clearWord()
+ }
+ function speak(i){
+ if(disposed||!lines[i])return;
+ cancel();at=i;state='idle';message.textContent='';
+ highlighted?.classList.remove('spoken');
+ if(!voices.length)refresh();
+ if(!voices.length&&synth.getVoices().length){
+ message.textContent='Geen Japanse stem gevonden. Download een Japanse stem via Toegankelijkheid op je iPad en open Kaku opnieuw.';update();return
+ }
+ const line=lines[at],{text,offsets}=speechLine(line);
+ const tokens=Array.from(line.querySelectorAll('.word'));
+ const speech=current=new SpeechSynthesisUtterance(text);
+ speech.lang='ja-JP';speech.rate=Number(speed.value);
+ if(voices[voice.selectedIndex])speech.voice=voices[voice.selectedIndex];
+ highlighted=line;line.classList.add('spoken');follow(line);
+ state='playing';update();
+ speech.onboundary=e=>{
+ if(current!==speech||state!=='playing'||e.name==='sentence')return;
+ const ix=offsets[e.charIndex];
+ const word=tokens.find(el=>ix>=+el.dataset.offset&&ix<+el.dataset.offset+words[el.dataset.i].length);
+ if(marked===word)return;
+ clearWord();
+ if(word){marked=word;word.classList.add('speaking');follow(word)}
+ };
+ speech.onend=()=>{
+ if(current!==speech)return;
+ current=null;clearWord();
+ if(at===lines.length-1){state='ended';line.classList.remove('spoken');message.textContent='Einde van het verhaal.'}
+ else if(shadow.checked||state==='paused'){state='waiting';message.textContent='Zeg de zin na. Tik op afspelen voor de volgende zin.'}
+ else return speak(at+1);
+ update()
+ };
+ speech.onerror=()=>{
+ if(current!==speech)return;
+ current=null;state='idle';clearWord();line.classList.remove('spoken');update();
+ message.textContent='Voorlezen lukt niet. Controleer de Japanse stem op je iPad of kies een andere stem.'
+ };
+ try{synth.speak(speech)}catch{speech.onerror()}
+ }
+ play.onclick=()=>{
+ if(state==='playing'){state='paused';synth.pause();update()}
+ else if(state==='paused'&&current&&synth.speaking){state='playing';synth.resume();update()}
+ else speak(state==='ended'?0:state==='waiting'?at+1:at)
+ };
+ prev.onclick=()=>speak(at-1);next.onclick=()=>speak(at+1);again.onclick=()=>speak(at);
+ speed.onchange=voice.onchange=()=>{
+ options.speed=Number(speed.value);options.voice=voices[voice.selectedIndex]?.voiceURI||'';remember();
+ if(state==='playing')speak(at);
+ else if(state==='paused'){cancel();state='idle';update()}
+ };
+ shadow.onchange=()=>{options.shadow=shadow.checked;remember();if(!shadow.checked&&state==='waiting')message.textContent='Tik op afspelen om verder te lezen.'};
+ function suspend(){
+ if(document.hidden&&current){cancel();state='idle';update()}
+ }
+ refresh();update();synth.addEventListener('voiceschanged',refresh);
+ document.addEventListener('visibilitychange',suspend);
+ stopReader=()=>{
+ disposed=true;cancel();synth.removeEventListener('voiceschanged',refresh);
+ document.removeEventListener('visibilitychange',suspend);stopReader=null
+ }
+}
