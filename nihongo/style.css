@@ -96,3 +96,51 @@ main.quiz{margin-top:15px}
 .questionLog>small{margin:10px 0 3px}
 .questionLog>div[lang]{font-size:21px;white-space:pre-wrap}
 @media(max-width:700px){.translations #translation{max-height:23dvh}.translations>small{margin-top:6px;font-size:11px}.recent{gap:9px}}
+
+.keep{border:1px solid var(--line);background:white;color:var(--blue);font-size:14px;padding:0 12px;gap:7px}
+.keep:disabled{opacity:1;color:#087654}
+#translation .keep{margin-top:16px;width:100%}
+.questionLog .keep{float:right}
+.flash .heading h1{font-size:clamp(26px,3vw,34px)}
+.fcFilter{display:flex;gap:8px;margin:22px 0 30px}
+.fcFilter button{background:white;border:1px solid var(--line);padding:0 16px;font-size:15px;color:var(--sub)}
+.fcFilter b{font-size:13px;font-weight:550}
+.fcFilter [aria-pressed=true]{color:var(--blue);background:#e8f1ff;border-color:#94baff}
+.flash h2{display:flex;align-items:center;gap:10px;font-size:22px;margin:26px 0 15px}
+.flash h2 svg{color:var(--blue)}
+.fcGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.fcPreview{padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-height:145px;font-size:19px;font-weight:540;line-height:1.55;overflow-wrap:anywhere;border-radius:18px}
+.fcPreview [lang=ja]{font-weight:400}
+.meter{display:inline-flex;align-items:center;gap:5px}
+.meter i{height:6px;border-radius:8px;width:28px;background:#dfe8f5}
+.meter .earned{background:var(--blue)}
+.meter b{font-size:13px;color:var(--sub);margin-left:4px;font-weight:550}
+.fcEmpty{text-align:center;padding:50px 18px}
+.fcEmpty h2,.fcEmpty .row{justify-content:center}
+.fcEmpty p{max-width:440px;margin:0 auto 24px}
+.fcEmpty button{flex:none;padding-inline:20px}
+.fcSession{max-width:880px;margin:auto}
+body:has(.drill){overflow-x:clip}
+.stage{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;align-items:center;gap:clamp(18px,4vw,50px);margin:clamp(24px,5vh,60px) auto 24px}
+.space{perspective:1200px;min-width:0}
+.fly{transition:transform .22s ease,opacity .2s}
+.flip{width:100%;display:grid;position:relative;grid-template-columns:minmax(0,1fr);transform-style:preserve-3d;transition:transform .3s cubic-bezier(.2,.7,.25,1);touch-action:pan-y;align-items:stretch}
+.flip:active:not(:disabled){transform:none}
+.revealed .flip,.revealed .flip:active:not(:disabled){transform:rotateY(180deg);cursor:grab}
+.side{grid-area:1/1;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:22px;min-height:clamp(290px,49dvh,465px);padding:28px clamp(20px,4vw,48px);background:white;border:1px solid #d5e2f5;border-radius:26px;box-shadow:0 14px 40px #193b7012,0 5px 0 #e3ecfa;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.side small{margin:0;color:var(--blue);font-weight:600;font-size:14px}
+.reverse{transform:rotateY(180deg);background:linear-gradient(170deg,#edf5ff,#fff 70%);border-color:#bcd8ff}
+.term{min-width:0;max-width:100%;font-size:clamp(24px,3vw,37px);letter-spacing:-.03em;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.term[lang=ja]{letter-spacing:.02em;font-weight:500;line-height:1.7}
+.reading{display:block;color:var(--sub);font-size:19px;font-weight:400;margin-top:12px;line-height:2;letter-spacing:0}
+.judge{border-radius:50%;width:74px;height:74px;color:white;z-index:1;transition:opacity .15s,transform .15s;box-shadow:0 5px 16px #23375313}
+.judge svg{width:36px;height:36px;stroke-width:2.6}
+.judge:disabled{visibility:hidden;opacity:0;transform:scale(.6)}
+.fail{background:#d93c4e}.pass{background:#078a5f}
+.left .fail,.right .pass{transform:scale(1.16)}
+.fcSession .foot{font-size:16px}
+@media(min-width:761px) and (max-width:990px){nav{gap:12px}nav button{font-size:13px;gap:4px}nav svg{width:17px}.bar{width:96%}.brand{font-size:23px;gap:4px}.brand img{width:35px}.account{gap:4px}}
+@media(max-width:920px){.fcGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.fcGrid{grid-template-columns:1fr}.stage{grid-template-columns:1fr 1fr;gap:24px 12px}.space{grid-area:1/1/2/3}.judge{width:60px;height:60px;justify-self:center}.fcFilter button{padding-inline:9px;gap:5px;font-size:14px}.fcFilter{gap:6px}.flash .primary{padding:0 12px;font-size:14px}.fcSession .foot{font-size:14px}.side{min-height:36dvh}}
+@media(max-width:420px){nav button{font-size:10px;gap:4px}}
+@media(prefers-reduced-motion:reduce){.flip,.fly,.judge{transition:none}}

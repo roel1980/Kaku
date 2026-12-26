@@ -23,9 +23,9 @@ function notice(t){let n=$('#notice');n.textContent=t;n.className='on';clearTime
 function dialog(body){modal.innerHTML=btn('close',I('X'),'round close','aria-label="Sluiten"')+body;if(!modal.open)modal.showModal()}
 modal.addEventListener('click',e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()});
 function header(){
- const active=({quiz:'write',result:'write',reader:'read',done:'read',add:'read',details:'progress'})[page]||page;
+ const active=({quiz:'write',result:'write',reader:'read',done:'read',add:'read',details:'progress',drill:'flash'})[page]||page;
  $('header').innerHTML=`<div class="bar">${btn('home','<img src="logo.svg" alt="">Kaku','brand')}
- <nav>${[['home','House','Overzicht'],['write','PenLine','Schrijven'],['read','BookOpen','Lezen'],['progress','ChartNoAxesColumn','Voortgang']].map(([a,i,t])=>btn(a,I(i)+t,active===a?'active':'',active===a?'aria-current="page"':'')).join('')}</nav>
+ <nav>${[['home','House','Overzicht'],['write','PenLine','Schrijven'],['read','BookOpen','Lezen'],['flash','Cards','Flashcards'],['progress','ChartNoAxesColumn','Voortgang']].map(([a,i,t])=>btn(a,I(i)+t,active===a?'active':'',active===a?'aria-current="page"':'')).join('')}</nav>
  <div class="account">${btn('progress',flame+streak(),'fire',`aria-label="Streak van ${streak()} dagen"`)}${btn('account',db.name?esc([...db.name][0].toUpperCase()):I('UserRound'),'avatar','aria-label="Profiel"')}</div></div>`
 }
 function week(){
@@ -83,7 +83,7 @@ function details(){
  return `<div class="questionLog"><div class="row"><small>${i+1} · ${level} · ${label(type)}</small>
  <b class="${good?'yes':'no'}">${I(good?'CircleCheck':'CircleX')}${good?'Goed':status===2?'Overgeslagen':'Fout'}</b></div>
  <h3>${esc(nl)} ${type==='kanji'?'<span lang="ja">'+esc(kana)+'</span>':''}</h3>
- <small>Jouw antwoord</small><div lang="ja">${esc(answer===null?ja:answer)||'—'}</div>
+ ${addCardButton(writingCard(lessons[id]))}<small>Jouw antwoord</small><div lang="ja">${esc(answer===null?ja:answer)||'—'}</div>
  ${good?'':'<small>Juiste antwoord</small><div lang="ja">'+esc(ja)+'</div>'}</div>`
  }).join('')||'<p>Van deze eerdere oefening is alleen de score bewaard.</p>'}
  ${btn('progress','Terug naar voortgang','outline')}</section>`
@@ -112,9 +112,12 @@ function go(next,force=false){
 }
 function render(){
  header();main.className=page;
- main.innerHTML=({home,write:config,read:library,add:addForm,details,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
+ main.innerHTML=({home,flash,drill,write:config,read:library,add:addForm,details,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
  if(page==='quiz'&&$('#typed')&&!quiz.feedback){composing=false;$('#typed').focus({preventScroll:true})}
  if(page==='reader')bindReader();
+ if(page==='drill')bindDrill();
+ if(page==='quiz'&&quiz.feedback)$('.feedback .keep').cardData=writingCard(quiz.item);
+ if(page==='details')$$('.questionLog .keep').forEach((el,i)=>el.cardData=writingCard(lessons[JSON.parse(db.history[historyIndex].results)[i][0]]));
 }
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let i=Math.floor(Math.random()*(j+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(retry,isReview=false){
@@ -136,7 +139,7 @@ function question(){
  <div class="prompt"><p>${opt.mode==='choice'?'Kies de juiste vertaling':opt.mode==='draw'?'Schrijf in het Japans':'Typ in het Japans'}</p><h2>${esc(nl)}</h2>${t==='kanji'?`<span lang="ja">${esc(kana)}</span>`:''}</div>
  ${opt.mode==='choice'?`<div class="answers">${q.choices.map((x,i)=>btn('answer',esc(x[2]),f?(x===q.item?'yes':q.answer===x[2]?'no':''):'',`lang="ja" data-i="${i}" ${f?'disabled':''}`)).join('')}</div>`:
  `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea maxlength="180" rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" placeholder="日本語" ${f?'readonly':''}>${esc(q.answer)}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f&&opt.mode==='draw'?'<small class="inktip">Kies op je iPad het Japanse handschrifttoetsenbord. Schrijf je hele antwoord in één keer.</small>':''}`}
- ${f?`<div class="feedback ${f.correct?'yes':'no'}"><b>${I(f.correct?'CircleCheck':'CircleX')}${f.correct?'Goed gedaan!':f.skip?'Overgeslagen':'Nog even oefenen'}</b><div lang="ja">${esc(ja)}</div><span lang="ja">${esc(kana)}</span>
+ ${f?`<div class="feedback ${f.correct?'yes':'no'}"><b>${I(f.correct?'CircleCheck':'CircleX')}${f.correct?'Goed gedaan!':f.skip?'Overgeslagen':'Nog even oefenen'}</b><div lang="ja">${esc(ja)}</div><span lang="ja">${esc(kana)}</span>${addCardButton(writingCard(q.item))}
  ${!f.correct&&!f.skip&&opt.mode!=='choice'?btn('accept','Toch goed rekenen','link'):''}</div>`:''}
  <div class="bottom">${f?btn('next',q.index+1===q.queue.length?'Bekijk resultaat'+arrow:'Volgende'+arrow,'primary'):btn('skip','Overslaan','link')}</div></section>`
 }
@@ -187,7 +190,13 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'close':modal.close();break;
  case 'leave':modal.close();go(next,true);break;
- case 'account':if(['quiz','reader','add'].includes(page)){notice('Rond je oefening af voordat je van profiel wisselt.');break}account();break;
+ case 'keep':keepCard(b);break;
+ case 'flash':filterDeck='all';go('flash');break;
+ case 'deck':filterDeck=k;render();break;
+ case 'drill':beginDrill();break;
+ case 'miss':judge(false);break;
+ case 'hit':judge(true);break;
+ case 'account':if(['quiz','reader','add','drill','details'].includes(page)){notice('Rond je oefening af voordat je van profiel wisselt.');break}account();break;
  case 'guest':db.guest=true;save();modal.close();if(page==='home')render();notice('Je oefent lokaal in deze browser.');break;
  case 'pick':opt[k]=['count','length'].includes(k)?Number(v):v;prefs();for(let el of b.parentNode.children){el.classList.toggle('selected',el===b);el.setAttribute('aria-pressed',el===b)}break;
  case 'details':historyIndex=+i;go('details');break;

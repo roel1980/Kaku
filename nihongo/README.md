@@ -29,3 +29,7 @@ Documentatie van Google over [webconfiguratie](https://firebase.google.com/docs/
 ## Techniek
 
 Statische HTML, CSS en JavaScript zonder bouwstap. Serveer de map met een lokale HTTP-server of GitHub Pages. De bestanden in de bovenliggende map horen bij de oorspronkelijke Kaku-app. Zie [licenses.txt](licenses.txt) voor Inter, Lucide en IPADIC.
+
+## Flashcards
+
+Bewaar een vraag bij het nakijken of in een recente oefening. Een leeskaart bewaar je bij de vertaling. De quiz gebruikt de gekozen groep en toont elke kaart één keer. Tik om te draaien en veeg links voor fout of rechts voor goed. De knoppen en pijltjestoetsen werken ook. Drie goede beoordelingen op verschillende kalenderdagen zonder tussentijdse fout laten de kaart verdwijnen. Een fout zet de teller terug op nul. Elke afgeronde quiz telt mee voor de streak.

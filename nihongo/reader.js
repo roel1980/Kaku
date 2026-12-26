@@ -20,7 +20,7 @@ function storeBook(){
  if(!jp||jp*2<(text.match(/\p{L}/gu)||[]).length||(!/[ぁ-ゖァ-ヺ]/u.test(text)&&jp>12))
  return error('#text','Plak een verhaal in het Japans. Kaku vertaalt geen andere talen.');
  const id=crypto.randomUUID(),books={...db.books,[id]:{id,title,text,created:Date.now()}};
- if(new Blob([JSON.stringify(books)]).size>780000)return error('#text','Je bibliotheek heeft te weinig ruimte. Kort de tekst in of verwijder eerst een ander verhaal.');
+ if(new Blob([JSON.stringify(books)]).size>780000||new Blob([JSON.stringify({...db,books})]).size>920000)return error('#text','Je bibliotheek heeft te weinig ruimte. Kort de tekst in of verwijder eerst een ander verhaal.');
  db.books=books;save();openBook(id)
 }
 function removeBook(id){
@@ -229,7 +229,12 @@ async function explain(text){
  if(request.signal.aborted)throw Error();
  translations.push(await translateSelection(part,request.signal))
  }
- target.textContent=translations.join(' ')
+ target.textContent=translations.join(' ');
+ if(target.isConnected&&target.textContent.trim()){
+ const card={side:'read',ja:text,nl:target.textContent};
+ target.insertAdjacentHTML('afterend',addCardButton(card));
+ target.nextElementSibling.cardData=card
+ }
  }catch(error){
  target.textContent=error.message==='length'?'Deze zin is te lang voor de vertaaldienst. Selecteer een korter fragment.':error.message==='limit'?'De gratis vertaallimiet is bereikt. Probeer het later opnieuw.':'Vertalen lukt nu niet. Controleer je verbinding en probeer het opnieuw.';
  if(error.message!=='length'){

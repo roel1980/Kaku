@@ -29,13 +29,17 @@ async function cloudStart(user){
  const first=!server&&!own;
  cloudUser={id:user.uid,ref};localKey=key;db=useLocal?own:server||own||blank();
  db.books={...own?.books,...server?.books};
+ db.flash={...own?.flash,...server?.flash};
+ for(const [id,c] of Object.entries(own?.flash||{})){
+ if(!c||db.flash[id]&&c.changed>db.flash[id].changed)db.flash[id]=c
+ }
  for(const [id,b] of Object.entries(own?.books||{}))if(!b)db.books[id]=null;
  try{localStorage.setItem(localKey,JSON.stringify(db))}catch{notice('Lokale opslag vol.')}
  
  if(useLocal)cloudSave();
- if(modal.open)modal.close();header();if(['home','progress','read'].includes(page))render();
+ if(modal.open)modal.close();header();if(['home','progress','read','flash'].includes(page))render();
  if(first&&readLocal(dbKey)?.updated){
- dialog(`<h2>Voortgang meenemen?</h2><p>Je kunt de bijnaam, verhalen en resultaten van dit apparaat naar je nieuwe Google-profiel kopiëren. De lokale versie blijft bewaard.</p>${btn('copyLocal','Meenemen','primary full')}${btn('nickname','Met een leeg profiel beginnen','link')}`)
+ dialog(`<h2>Voortgang meenemen?</h2><p>Je kunt de bijnaam, verhalen, flashcards en resultaten van dit apparaat naar je nieuwe Google-profiel kopiëren. De lokale versie blijft bewaard.</p>${btn('copyLocal','Meenemen','primary full')}${btn('nickname','Met een leeg profiel beginnen','link')}`)
  }else if(!db.name)nickname()
 }
 function cloudSave(){
@@ -43,6 +47,7 @@ function cloudSave(){
  const {id,ref}=cloudUser,data=JSON.parse(JSON.stringify(db));
  pendingUpload=pendingUpload.then(async()=>{
  if(cloudUser?.id!==id||cloud.login.currentUser?.uid!==id)return;
+ if(!Object.keys(data.flash||{}).length)delete data.flash;
  if(!Object.keys(data.books||{}).length)delete data.books;
  await cloud.store.setDoc(ref,{progress:data},{merge:true})
  }).catch(()=>notice('Lokaal opgeslagen. Synchronisatie is nog niet gelukt.'))
@@ -52,7 +57,7 @@ async function restoreLogin(){
  try{
  const api=await initCloud();await api.login.authStateReady();
  if(api.login.currentUser){
- if(['quiz','reader'].includes(page))return;
+ if(['quiz','reader','drill','details'].includes(page))return;
  await cloudStart(api.login.currentUser)
  }
  }catch{notice('Je Google-profiel kon niet worden geladen. Meld je opnieuw aan.')}
@@ -78,7 +83,7 @@ async function accountAction(a){
  try{
  if(a==='nickname')nickname();
  if(a==='saveNick')setName();
- if(a==='copyLocal'&&cloudUser){db=readLocal(dbKey)||blank();save();nickname();header();if(['home','progress','read'].includes(page))render()}
+ if(a==='copyLocal'&&cloudUser){db=readLocal(dbKey)||blank();save();nickname();header();if(['home','progress','read','flash'].includes(page))render()}
  if(a==='google'&&configured&&cloud&&!loginBusy){
  loginBusy=true;
  try{
