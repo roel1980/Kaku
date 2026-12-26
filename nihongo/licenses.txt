@@ -107,7 +107,3 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-De paden in strokes.js zijn bemonsterde tekenreeksen van KanjiVG
-© Ulrich Apel, https://kanjivg.tagaini.net/ via @madcat/kanjivg v5.0.0.
-Deze bewerkte gegevens vallen onder Creative Commons BY-SA 3.0.
-https://creativecommons.org/licenses/by-sa/3.0/

@@ -40,11 +40,11 @@ function localStory({topic,readLevel,length}){
  const start=[
  s('ある//een T 、//pauze A は '+(ride&&p!=='het station'?'電車/でんしゃ/de trein で ':'')+'P へ 行きました/いきました/ging',`Op een ${u} ging ${a} ${ride&&p!=='het station'?'met de trein ':''}naar ${p}.`),
  rain?s('雨/あめ/regen が 降っていました/ふっていました/viel','Het regende.'):s('そこ//daar に は だれも//niemand いませんでした//was er','Daar was helemaal niemand.'),
- lvl(['C 箱 が ありました//er was',`Er stond een ${c==='wit'?'witte':c+'e'} doos.`],
- ['歩いている/あるいている/aan het lopen と//toen 、//pauze C 箱 が 見えました/みえました/werd zichtbaar',`Onderweg kwam er een ${c==='wit'?'witte':c+'e'} doos in zicht.`],
- ['C 箱 を 見つけた/みつけた/vond のは//dat was その時/そのとき/op dat moment でした',`Precies toen vond ${a} een ${c==='wit'?'witte':c+'e'} doos.`],
- ['目/め/oog に 留まった/とまった/viel のは//wat 、//pauze 見覚え/みおぼえ/herinnering の ある//met C 箱 だった//was',`Een bekend uitziende ${c==='wit'?'witte':c+'e'} doos viel op.`],
- ['人目/ひとめ/de aandacht を 避ける/さける/vermijden かのように//alsof 、//pauze C 箱 が ひっそりと//ongemerkt 置かれていた/おかれていた/was neergezet',`Er stond onopvallend een ${c==='wit'?'witte':c+'e'} doos, alsof die zich aan het oog wilde onttrekken.`]),
+ lvl(['C 箱 が ありました//er was',`Er stond een ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} doos.`],
+ ['歩いている/あるいている/aan het lopen と//toen 、//pauze C 箱 が 見えました/みえました/werd zichtbaar',`Onderweg kwam er een ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} doos in zicht.`],
+ ['C 箱 を 見つけた/みつけた/vond のは//dat was その時/そのとき/op dat moment でした',`Precies toen vond ${a} een ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} doos.`],
+ ['目/め/oog に 留まった/とまった/viel のは//wat 、//pauze 見覚え/みおぼえ/herinnering の ある//met C 箱 だった//was',`Een bekend uitziende ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} doos viel op.`],
+ ['人目/ひとめ/de aandacht を 避ける/さける/vermijden かのように//alsof 、//pauze C 箱 が ひっそりと//ongemerkt 置かれていた/おかれていた/was neergezet',`Er stond onopvallend een ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} doos, alsof die zich aan het oog wilde onttrekken.`]),
  s('箱 の 中 に O が ありました//er lag',`In de doos lag een ${o}.`)];
  const middle=[
  [s('A は O を 手/て/hand に 取りました/とりました/pakte',`${a} pakte de ${o} op.`),
@@ -65,7 +65,7 @@ function localStory({topic,readLevel,length}){
  lvl(['箱 の 中 から 声 が しました//klonk','Uit de doos klonk een stem.'],['箱 の 中 から 声 が 聞こえてきました/きこえてきました/werd hoorbaar','Er kwam een stem uit de doos.'],['箱 から 聞こえた/きこえた/hoorbare 声 は 自分/じぶん/zelf の 声 でした',`De stem uit de doos was die van ${a} zelf.`],['箱 から 響いた/ひびいた/weerklonk のは//wat 、//pauze 紛れもなく/まぎれもなく/zonder twijfel 自分/じぶん/zelf の 声 だった//was',`Uit de doos klonk onmiskenbaar de eigen stem van ${a}.`],['箱 から 漏れた/もれた/ontsnapte 声 は 、//pauze 驚く/おどろく/verbaasd zijn べき//moeten ことに//genoeg 自分/じぶん/zelf の もの//die だった//was',`Tot grote verbazing van ${a} kwam de eigen stem uit de doos.`]),
  s('「//begin citaat また//weer 明日 、//pauze ここ//hier で 会いましょう/あいましょう/laten we afspreken 」//einde citaat','“Laten we elkaar morgen hier weer zien.”'),
  s('A は 笑って/わらって/glimlachte 、//pauze 箱 を 閉めました/しめました/sloot',`${a} glimlachte en deed de doos dicht.`),
- s('次の日/つぎのひ/de volgende dag 、//pauze そこ//daar に は A が 二人/ふたり/twee personen いました//waren er'.replace('二人/ふたり/twee personen',/kat|hond|konijn|vos|beer|vogel|draak/.test(a)?'二匹/にひき/twee dieren':'二人/ふたり/twee personen'),`De volgende dag was ${a} daar twee keer.`)];
+ s('次の日/つぎのひ/de volgende dag 、//pauze そこ//daar に は A が 二人/ふたり/twee personen いました//waren er'.replace('二人/ふたり/twee personen',/kat|hond|konijn|vos|beer|vogel|draak/.test(a)?'二匹/にひき/twee dieren':'二人/ふたり/twee personen'),`De volgende dag waren er op die plek twee versies van ${a}.`)];
 // Alternative journey
 
  const trainPlot=ride||/reis|station|旅|駅/.test(t);
@@ -96,16 +96,126 @@ function localStory({topic,readLevel,length}){
  lvl(['ここ//hier は 月/つき/de maan です','Dit is de maan.'],['月/つき/de maan に 着いた/ついた/aangekomen ようです//het lijkt','Ze lijken op de maan te zijn aangekomen.'],['なんと//tot ieders verbazing 、//pauze そこ//daar は 月/つき/de maan だった//was のです//zo bleek','Het bleek zowaar de maan te zijn.'],['到着した/とうちゃくした/aangekomen 場所/ばしょ/plek は 、//pauze こともあろうに//nota bene 月/つき/de maan だった//was','De plek van aankomst was uitgerekend de maan.'],['たどり着いた/たどりついた/uiteindelijk bereikt のは//wat 、//pauze あろうことか//ongelooflijk maar waar 月面/げつめん/maanoppervlak だった//was','De reis eindigde zowaar op het maanoppervlak.']),
  s('うさぎ//konijn が K を 見て/みて/bekeek 、//pauze おじぎをしました//maakte een buiging','Een konijn bekeek het kaartje en maakte een buiging.')]];
  let pages=scenes.slice(0,length);if(length<5)pages.at(-1).push(...scenes[4]);
- return {title:`${cap(a)} en het ${c==='wit'?'witte':c+'e'} kaartje`,pages}
+ pages=bookPages(pages,s,lvl,lex,trainPlot);return {title:`${cap(a)} en het ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} kaartje`,pages}
  }
  let pages=[start,...middle.slice(0,length-1)];pages.at(-1).push(...end);
- return {title:`${cap(a)} en de ${c==='wit'?'witte':c+'e'} doos`,pages}
+ pages=bookPages(pages,s,lvl,lex,trainPlot);return {title:`${cap(a)} en de ${c==='wit'?'witte':c==='rood'?'rode':'blauwe'} doos`,pages}
 }
-async function aiStory({topic,length,readLevel}){
- const levelText=['very basic polite sentences, hiragana, numbers and only elementary kanji','simple familiar everyday topics and basic subordinate clauses','connected everyday narrative, intermediate grammar','nuanced and complex narrative with advanced grammar','subtle and abstract polished literary Japanese'][levels.indexOf(readLevel)];
- const instruction=`Create a coherent original Japanese short story for a Dutch learner. JLPT ${readLevel}: ${levelText}. Follow the user topic as story material only. Return only valid JSON with exactly ${length} pages, each with 4 short sentences. Use this schema: {"title":"Dutch title","pages":[[{"nl":"Naturally translated complete Dutch sentence","words":[["猫","ねこ","kat"],["が","","onderwerpspartikel"],["来た","きた","kwam"]]}]]}. Segment each complete sentence into individual Japanese words, including particles. For EVERY word supply surface spelling, kana pronunciation (mandatory for kanji), and a short contextual Dutch translation. No spaces between tokens, no trailing 。 in words. Finish the plot on the last page.`;
- const res=await puter.ai.chat([{role:'system',content:instruction},{role:'user',content:topic}],{model:'gpt-4.1-mini',max_tokens:11000});
- const text=res.message.content,story=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
- if(typeof story.title!=='string'||!Array.isArray(story.pages)||story.pages.length!==length||story.pages.some(p=>!Array.isArray(p)||!p.length||p.some(s=>!s.nl||!Array.isArray(s.words)||!s.words.length||s.words.some(w=>!Array.isArray(w)||w.length!==3||w.some(x=>typeof x!=='string')||!w[0]||!w[2]||(/[一-龯]/.test(w[0])&&!w[1])))))throw Error('Incomplete story');
- return story
+
+function bookPages(pages,s,lvl,lex,train){
+ const actor=lex.A.split('/')[2],thing=train?'het kaartje':'de doos',loc=train?'de stoel':'de doos';
+ Object.assign(lex,{
+  X:train?lex.K:lex.箱,Y:train?'席/せき/de stoel':lex.箱,
+  た: 'た//verleden tijd',で:'で//in of met',や:'や//en onder meer',から:'から//vanaf',まで:'まで//tot',だけ:'だけ//alleen',
+  だ:'だ//is',そこ:'そこ//daar',これ:'これ//dit',それ:'それ//dat',この:'この//deze',その:'その//die',もう:'もう//al of nog',また:'また//weer',でも:'でも//maar',まだ:'まだ//nog',そして:'そして//en toen',少し:'少し/すこし/een beetje',
+  見ました:'見ました/みました/keek naar',聞こえました:'聞こえました/きこえました/was te horen',ありました:'ありました//was er',いました:'いました//was aanwezig',大きな:'大きな/おおきな/grote',小さな:'小さな/ちいさな/kleine',白い:'白い/しろい/witte',赤い:'赤い/あかい/rode',目:'目/め/ogen',色:'色/いろ/kleur',手:'手/て/hand',風:'風/かぜ/wind',外:'外/そと/buiten',空:'空/そら/lucht',窓:'窓/まど/raam',道:'道/みち/weg',字:'字/じ/letter',絵:'絵/え/tekening',今:'今/いま/nu',今日:'今日/きょう/vandaag',朝:'朝/あさ/ochtend',夜:'夜/よる/nacht',前:'前/まえ/voor',後ろ:'後ろ/うしろ/achter',横:'横/よこ/naast',上:'上/うえ/bovenop',下:'下/した/onder',町:'町/まち/stadje',店:'店/みせ/winkel',駅:'駅/えき/station',女の子:'女の子/おんなのこ/meisje',子:'子/こ/kind',紙:'紙/かみ/papier',鳥:'鳥/とり/vogel',花:'花/はな/bloem',水:'水/みず/water',川:'川/かわ/rivier',橋:'橋/はし/brug',光:'光/ひかり/licht',丸い:'丸い/まるい/ronde',星:'星/ほし/ster',月:'月/つき/maan',海:'海/うみ/zee',鈴:'鈴/すず/belletje','、':'、//leespauze'
+ });
+ function block(raw){
+ const a=raw.trim().split('\n').map(l=>{let [j,n]=l.trim().split('|');return s(j,n.replaceAll('@',actor).replaceAll('#',thing).replaceAll('~',loc))});
+ a[0].para=true;return a
+ }
+ const more=[
+ [block(`
+ A は X を よく//goed 見ました|@ bekeek # aandachtig.
+ 右/みぎ/rechterkant の 角/かど/hoek に 小さな 鳥 の 絵 が ありました|In de rechterhoek stond een tekeningetje van een vogel.
+ 鳥 は 白い 花 を 一つ/ひとつ/één くわえていました//hield in de snavel|De vogel had één witte bloem in zijn snavel.
+ その 花 を 、 A は よく//goed 知っていました/しっていました/kende|Die bloem kende @ maar al te goed.
+ 家 の 後ろ に も 同じ/おなじ/dezelfde 花 が たくさん//veel あります//zijn er|Achter het huis groeien ook veel van die bloemen.`),
+ block(`
+ 春/はる/voorjaar に なると//zodra het wordt 、 川 の 近く/ちかく/in de buurt は 真っ白/まっしろ/helemaal wit に なります//wordt|In de lente kleurt de hele rivieroever wit.
+ 小さい/ちいさい/klein 時/とき/toen 、 A は 毎日/まいにち/elke dag そこ で 遊びました/あそびました/speelde|Als kleintje speelde @ daar iedere dag.
+ 橋 の 下 に は 古い/ふるい/oude 船/ふね/boot が ありました|Onder de brug lag een oude boot.
+ 雨/あめ/regen の 日/ひ/dag は 、 その 船/ふね/boot の 中 で 雨/あめ/regen の 音 を 聞きました/ききました/luisterde naar|Op regenachtige dagen luisterde @ in die boot naar het getik van de regen.`),
+ block(`
+ 今 も あの//die daar 船/ふね/boot は ある//er zijn でしょうか//zou het|Zou die boot er nog liggen?
+ A は 目 を 閉じて/とじて/sloot 、 昔/むかし/vroeger の 川 を 思い出しました/おもいだしました/dacht terug aan|@ sloot de ogen en dacht terug aan de rivier van vroeger.
+ その 時/とき/moment 、 どこか//ergens で 水 の 音 が しました//klonk|Op dat moment klonk er ergens water.
+ A は すぐに//meteen 目 を 開けました/あけました/opende|@ deed meteen de ogen open.
+ 絵 の 鳥 は もう そこ に いませんでした//was er niet|De getekende vogel was verdwenen.`)],
+ [block(`
+ A は もう 一度/いちど/één keer X を 見ました|@ keek nog eens naar #.
+ 鳥 の 絵 の 代わり/かわり/in plaats に 、 今度/こんど/deze keer は 赤い 線/せん/lijn が 一本/いっぽん/één lange vorm ありました|In plaats van de vogel stond er nu een rode lijn.
+ 線/せん/lijn は 左/ひだり/links から 右/みぎ/rechts まで 長く/ながく/lang 続いていました/つづいていました/liep door|De lijn liep helemaal van links naar rechts.
+ その 真ん中/まんなか/midden に 小さな 橋 が 見えました/みえました/was zichtbaar|Precies in het midden was een bruggetje te zien.`),
+ block(`
+ 橋 の 上 に 女の子 が 一人/ひとり/één persoon 立っていました/たっていました/stond|Op de brug stond een meisje.
+ 黄色い/きいろい/gele 帽子/ぼうし/hoed を かぶって//droeg 、 手 に は 赤い 傘/かさ/paraplu を 持っていました/もっていました/hield vast|Ze droeg een gele hoed en hield een rode paraplu vast.
+ 雨/あめ/regen は 降っていません/ふっていません/valt niet|Het regende helemaal niet.
+ でも 、 その 子 の 足/あし/voeten の 下 だけ が ぬれていました//was nat|Toch was het precies onder haar voeten nat.
+ どうして//waarom でしょう//zou dat zijn|Hoe kon dat?`),
+ block(`
+ 女の子 は ゆっくり//langzaam 傘/かさ/paraplu を 開きました/ひらきました/opende|Langzaam klapte het meisje de paraplu open.
+ すると//daarop 、 白い 鳥 が 一羽/いちわ/één vogel 飛び出しました/とびだしました/vloog naar buiten|Plotseling vloog er een witte vogel uit.
+ 鳥 は 橋 の 上 を 二回/にかい/twee keer 回って/まわって/cirkelde 、 遠く/とおく/ver weg へ 飛んでいきました/とんでいきました/vloog weg|De vogel cirkelde twee keer boven de brug en vloog toen de verte in.
+ 女の子 は こちら//deze kant を 見て/みて/keek 、 小さく/ちいさく/voorzichtig 手 を 振りました/ふりました/zwaaide|Het meisje keek deze kant op en zwaaide even.`)],
+ [block(`
+ A は 静かに/しずかに/stil 一つ/ひとつ/één 、 二つ/ふたつ/twee 、 三つ/みっつ/drie と//citaat 数えました/かぞえました/telde|@ telde in stilte tot drie.
+ けれども//maar 、 何も/なにも/niets 変わりませんでした/かわりませんでした/veranderde|Maar er veranderde niets.
+ あたり//omgeving は とても//heel 静か/しずか/stil でした|Het was overal heel stil.
+ 自分/じぶん/eigen の 息/いき/adem の 音 だけ が 聞こえました|Alleen de eigen ademhaling was te horen.
+ A は そっと//voorzichtig Y の 下 を 見ました|@ keek voorzichtig onder ~.`),
+ block(`
+ そこ に は 小さな ガラス//glas の 瓶/びん/flesje が ありました|Daar lag een glazen flesje.
+ 瓶/びん/flesje の 中 に は 青い/あおい/blauw 水 が 半分/はんぶん/half ぐらい//ongeveer 入っていました/はいっていました/zat erin|Het was ongeveer halfvol met blauw water.
+ 中 で 魚/さかな/vis が 一匹/いっぴき/één dier 泳いでいました/およいでいました/zwom|Er zwom een visje in.
+ いいえ//nee 、 よく//goed 見ると/みると/bij nader inzien 、 魚/さかな/vis ではありません//is het niet|Nee, bij nader inzien was het helemaal geen vis.
+ 小さな 白い 船/ふね/boot でした|Het was een piepklein wit bootje.`),
+ block(`
+ 船/ふね/boot に は 窓 が 三つ/みっつ/drie ありました|Het bootje had drie raampjes.
+ 一つ目/ひとつめ/de eerste の 窓 から 朝 の 光 が 出ていました/でていました/kwam naar buiten|Uit het eerste raam straalde ochtendlicht.
+ 二つ目/ふたつめ/de tweede の 窓 から は 夜 の 海 が 見えました/みえました/was te zien|Door het tweede was de zee bij nacht te zien.
+ 三つ目/みっつめ/de derde の 窓 に は 、 A の 顔/かお/gezicht が 映っていました/うつっていました/werd weerspiegeld|In het derde raam zag @ het eigen gezicht weerspiegeld.`)],
+ [block(`
+ A は 少し びっくりしました//schrok|@ schrok even.
+ あの//die 小さな 瓶/びん/flesje の 中 から 、 いい//lekker におい//geur が しました//kwam|Uit het kleine flesje kwam een heerlijke geur.
+ 朝 ご飯/ごはん/maaltijd の におい//geur です|Het rook naar ontbijt.
+ 焼いた/やいた/geroosterd パン//brood と 温かい/あたたかい/warme 牛乳/ぎゅうにゅう/melk の におい//geur でした|De geur van geroosterd brood en warme melk.
+ A は 急に/きゅうに/ineens おなかがすきました//kreeg honger|Ineens kreeg @ honger.`),
+ block(`
+ 昔/むかし/vroeger 、 橋 の 横 に パン屋/ぱんや/bakkerij が ありました|Vroeger stond er naast de brug een bakkerij.
+ 店 の おばあさん//oude vrouw は 、 いつも//altijd 朝 五時/ごじ/vijf uur に 起きました/おきました/stond op|De oude vrouw van de winkel stond altijd om vijf uur op.
+ 町 の 人 が まだ 寝ている/ねている/slapen 時/とき/terwijl 、 そこ だけ は 明るかった/あかるかった/was verlicht です|Terwijl iedereen in het stadje nog sliep, brandde alleen daar licht.
+ 店 の ドア//deur に は 銀色/ぎんいろ/zilverkleurig の 鈴 が ありました|Aan de winkeldeur hing een zilverkleurig belletje.`),
+ block(`
+ ドア//deur を 開けると/あけると/bij het openen 、 鈴 が 二回/にかい/twee keer 鳴りました/なりました/rinkelde|Als de deur openging, rinkelde het belletje twee keer.
+ 一回目/いっかいめ/de eerste keer は 高い/たかい/hoge 音 、 二回目/にかいめ/de tweede keer は 低い/ひくい/lage 音 です|Eerst een hoge toon, dan een lage.
+ 今 、 その 懐かしい/なつかしい/vertrouwde 音 が 聞こえました|Nu klonk dat vertrouwde geluid weer.
+ A は もう 一度/いちど/één keer 耳/みみ/oren を すませました//spitste|@ spitste de oren om het nog eens te horen.`)],
+ [block(`
+ A は しばらく//een tijdje 何も/なにも/niets 言いませんでした/いいませんでした/zei niet|@ zei een tijdje niets.
+ 昔/むかし/vroeger の 町 の こと//dingen を 考えていました/かんがえていました/dacht na over|De gedachten gingen naar het stadje van vroeger.
+ あの//die パン屋/ぱんや/bakkerij は 、 今 は もう ありません//bestaat niet|De bakkerij bestaat inmiddels niet meer.
+ 店 の あった//waar het stond 所/ところ/plek に は 大きな 木/き/boom が 一本/いっぽん/één lang voorwerp あります//staat|Op de plek van de winkel staat nu een grote boom.
+ 毎年/まいとし/elk jaar 、 白い 花 が 咲きます/さきます/bloeien|Elk jaar bloeien er witte bloemen aan.`),
+ block(`
+ 去年/きょねん/vorig jaar の 春/はる/lente 、 A は その 木/き/boom の 下 で 一日/いちにち/één dag 過ごしました/すごしました/bracht door|Vorig voorjaar bracht @ een hele dag onder die boom door.
+ 昼/ひる/middag に なると//zodra het werd 、 学校/がっこう/school から 子供たち/こどもたち/kinderen が 帰ってきました/かえってきました/kwamen terug|Rond het middaguur kwamen de kinderen terug van school.
+ 子供たち/こどもたち/kinderen は 花 を 集めて/あつめて/verzamelden 、 川 に 浮かべました/うかべました/lieten drijven|Ze verzamelden de bloemen en lieten ze op de rivier drijven.
+ 花 は 小さな 船/ふね/boot の ように//zoals 見えました/みえました/zagen eruit|De bloemen leken wel bootjes.`),
+ block(`
+ その 中 の 一つ/ひとつ/één が 、 今 ここ//hier に あります//is er|Een van die bloemen is nu hier.
+ A の すぐ//vlak 前 に 、 白い 鳥 が 来ました/きました/kwam|Een witte vogel kwam vlak voor @ zitten.
+ 鳥 は 花 を 置いて/おいて/legde neer 、 すぐに//meteen いなくなりました//verdween|De vogel legde de bloem neer en verdween meteen.
+ 花 の 中 で 、 小さな 鈴 が 二回/にかい/twee keer 鳴りました/なりました/rinkelde|In de bloem rinkelde een klein belletje twee keer.`)]
+ ];
+ const thoughts=[
+ ['A は 少し 待ちました/まちました/wachtte',`${actor} wachtte even.`],
+ ['もう 少し 待ってみる/まってみる/proberen te wachten ことにしました//besloot','Het leek het beste nog even af te wachten.'],
+ ['不思議な/ふしぎな/vreemde こと//gebeurtenissen が 続く/つづく/blijven gebeuren うちに//terwijl 、 怖く/こわく/bang なくなりました//niet meer zijn','Naarmate de vreemde gebeurtenissen zich opstapelden, verdween de angst.'],
+ ['不思議な/ふしぎな/vreemde こと//gebeurtenissen が 続く/つづく/blijven gebeuren にもかかわらず//ondanks 、 不安/ふあん/ongerustheid は 薄れていきました/うすれていきました/nam af','Ondanks alle vreemde gebeurtenissen nam de ongerustheid af.'],
+ ['奇妙な/きみょうな/wonderlijke 出来事/できごと/gebeurtenissen が 相次ぐ/あいつぐ/elkaar opvolgen 中/なか/terwijl 、 不安/ふあん/ongerustheid どころか//verre van むしろ//veeleer 安らぎ/やすらぎ/rust すら//zelfs 感じました/かんじました/voelde','De wonderlijke gebeurtenissen volgden elkaar op en tot mijn verbazing groeide er zelfs een gevoel van rust.']];
+ const bridges=[
+ ['遠く/とおく/in de verte で 何か/なにか/iets が 光りました/ひかりました/lichtte op','In de verte lichtte iets op.'],
+ ['遠く/とおく/in de verte で 何か/なにか/iets が 光っている/ひかっている/schittert のが//dat 見えました/みえました/was te zien','In de verte was iets te zien dat schitterde.'],
+ ['遠く/とおく/in de verte で 何か/なにか/iets が 光った/ひかった/lichtte op 気/き/gevoel が しました//kreeg','Het leek alsof er in de verte iets oplichtte.'],
+ ['遠く/とおく/in de verte で 一瞬/いっしゅん/een ogenblik 光った/ひかった/lichtte op もの//iets が 気になって/きになって/hield bezig 仕方ありませんでした/しかたありませんでした/kon het niet helpen','Dat ene lichtflitsje in de verte bleef maar door het hoofd spelen.'],
+ ['遠く/とおく/in de verte で 何か/なにか/iets が 光る/ひかる/oplichten や否や/やいなや/zodra 、 辺り/あたり/omgeving は 静寂/せいじゃく/stilte に 包まれました/つつまれました/werd gehuld','Nauwelijks was er in de verte iets opgelicht of de hele omgeving viel stil.']];
+ return pages.map((page,i)=>{
+ const start=page.slice(0,4),end=page.slice(4);
+ const extra=more[i].flat();
+ if(i===0)extra.push(lvl(...thoughts));
+ if(i===1)extra.push(lvl(...bridges));
+ if(end.length)end[0].para=true;
+ return [...start,...extra,...end]
+ })
 }
