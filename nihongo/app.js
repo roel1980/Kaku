@@ -115,7 +115,14 @@ function render(){
  stopReader?.();
  header();main.className=page;
  main.innerHTML=({home,flash,drill,write:config,read:library,add:addForm,details,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
- if(page==='quiz'&&$('#typed')&&!quiz.feedback){composing=false;$('#typed').focus({preventScroll:true})}
+ if(page==='quiz'&&!quiz.feedback&&$('#typed')){
+  composing=false;
+  const field=$('#typed');
+  field.focus({preventScroll:true});
+  // Reset after focus, before the iPad can accept input for this question.
+  field.value='';
+  field.setSelectionRange(0,0)
+ }
  if(page==='reader')bindReader();
  if(page==='drill')bindDrill();
  if(page==='quiz'&&quiz.feedback)$('.feedback .keep').cardData=writingCard(quiz.item);
@@ -140,7 +147,7 @@ function question(){
  return `<section class="panel session"><div class="topline">${btn(q.isReview?'progress':'write',I('X'),'round','aria-label="Sluiten"')}<b>${level} · ${label(t)}</b><progress value="${q.index+Number(!!f)}" max="${q.queue.length}"></progress><b>${q.index+1} / ${q.queue.length}</b></div>
  <div class="prompt"><p>${opt.mode==='choice'?'Kies de juiste vertaling':'Schrijf in het Japans'}</p><h2>${esc(nl)}</h2>${t==='kanji'?`<span lang="ja">${esc(kana)}</span>`:''}</div>
  ${opt.mode==='choice'?`<div class="answers">${q.choices.map((x,i)=>btn('answer',esc(x[2]),f?(x===q.item?'yes':q.answer===x[2]?'no':''):'',`lang="ja" data-i="${i}" ${f?'disabled':''}`)).join('')}</div>`:
- `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea maxlength="180" rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" placeholder="日本語" ${f?'readonly':''}>${esc(q.answer)}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f?'<small class="inktip">Typ je antwoord of schrijf het met je Apple Pencil.</small>':''}`}
+ `<div class="answerRow"><label class="sr" for="typed">Je antwoord in het Japans</label><textarea maxlength="180" rows="${t==='sentences'?2:1}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="ja" id="typed" name="${f?'submitted':'answer'}-${q.index}" placeholder="日本語" ${f?'readonly':''}>${f?esc(q.answer):''}</textarea>${f?'':btn('check','Controleer'+I('Check'),'primary')}</div>${!f?'<small class="inktip">Typ je antwoord of schrijf het met je Apple Pencil.</small>':''}`}
  ${f?`<div class="feedback ${f.correct?'yes':'no'}"><b>${I(f.correct?'CircleCheck':'CircleX')}${f.correct?'Goed gedaan!':f.skip?'Overgeslagen':'Nog even oefenen'}</b><div lang="ja">${esc(ja)}</div><span lang="ja">${esc(kana)}</span>${addCardButton(writingCard(q.item))}
  ${!f.correct&&!f.skip&&opt.mode!=='choice'?btn('accept','Toch goed rekenen','link'):''}</div>`:''}
  <div class="bottom">${f?btn('next',q.index+1===q.queue.length?'Bekijk resultaat'+arrow:'Volgende'+arrow,'primary'):btn('skip','Overslaan','link')}</div></section>`
@@ -152,6 +159,12 @@ function grade(val,skip=false){
  if(composing)return;
  if(!clean(val))return notice('Vul eerst je antwoord in.');
  q.answer=val;correct=clean(q.item[2])===clean(val)
+ }
+ const field=$('#typed');
+ if(field){
+  field.blur();
+  field.value='';
+  composing=false
  }
  q.feedback={correct,skip};render();$('.bottom').scrollIntoView({block:'nearest'})
 }
