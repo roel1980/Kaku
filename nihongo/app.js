@@ -132,13 +132,26 @@ function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let i=Math.floor(Math
 function start(retry,isReview=false){
  let pool=lessons.filter(x=>x[0]===opt.level&&x[1]===opt.type);
  const due=mistakes();
- let queue=retry?shuffle(retry):pool.map(x=>[x,-Math.log(Math.random())/(1+6*Number(!!due[lessons.indexOf(x)]))]).sort((a,b)=>a[1]-b[1]).slice(0,opt.count).map(x=>x[0]);
+ // Two spellings that differ only by punctuation count as one question.
+ const selected=new Set();
+ let queue=retry?shuffle(retry):pool.map(x=>[x,-Math.log(Math.random())/(1+6*Number(!!due[lessons.indexOf(x)]))]).sort((a,b)=>a[1]-b[1]).filter(([item])=>{
+  const key=clean(item[2]);
+  if(selected.has(key))return false;
+  selected.add(key);
+  return true
+ }).slice(0,opt.count).map(x=>x[0]);
  quiz={queue,pool,isReview,index:0,wrong:[],results:[],correct:0};nextItem()
 }
 function nextItem(){
  let q=quiz;q.item=q.queue[q.index];q.feedback=null;q.answer='';
  const pool=q.isReview?lessons.filter(x=>x[0]===q.item[0]&&x[1]===q.item[1]):q.pool;
- q.choices=shuffle([q.item,...shuffle(pool.filter(x=>x[2]!==q.item[2]&&x[4]!==q.item[4])).slice(0,3)]);
+ const choices=[q.item];
+ for(const item of shuffle(pool)){
+  if(choices.some(x=>clean(x[2])===clean(item[2])||x[4]===item[4]))continue;
+  choices.push(item);
+  if(choices.length===4)break
+ }
+ q.choices=shuffle(choices);
  go('quiz',true)
 }
 const clean=s=>s.normalize('NFKC').replace(/[\s。？！.?!、,「」]/g,'');

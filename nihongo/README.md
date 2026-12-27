@@ -4,9 +4,11 @@ Open https://roel1980.github.io/Kaku/nihongo/ in Safari. Kies ‘Deel’ en ‘Z
 
 ## Oefenen
 
-De 1.357 opgaven zijn gebaseerd op het eerdere Kaku-bestand en uitgebreid met extra oefenpatronen. De [JLPT-niveaubeschrijvingen](https://www.jlpt.jp/e/about/levelsummary.html) zijn richtinggevend. De JLPT [publiceert geen officiële volledige lijsten](https://www.jlpt.jp/e/reference/pdf/guidebook_s_e.pdf) voor kanji, woordenschat of grammatica. De indeling is indicatief en bevat geen officiële examenvragen.
+De 2.773 opgaven zijn gebaseerd op het eerdere Kaku-bestand en uitgebreid met extra oefenpatronen. De [JLPT-niveaubeschrijvingen](https://www.jlpt.jp/e/about/levelsummary.html) zijn richtinggevend. De JLPT [publiceert geen officiële volledige lijsten](https://www.jlpt.jp/e/reference/pdf/guidebook_s_e.pdf) voor kanji, woordenschat of grammatica. De indeling is indicatief en bevat geen officiële examenvragen.
 
-Bij Handschrift gebruikt Kaku een gewoon Japans tekstveld. Schakel op je iPad het Japanse handschrifttoetsenbord in en schrijf een hele zin. Kies de juiste conversie en tik op Controleer. De beoordeling verwacht dezelfde Japanse schrijfwijze en negeert spaties en gangbare leestekens. Bij een alternatieve juiste schrijfwijze kun je het antwoord alsnog goed rekenen. Fouten krijgen meer gewicht bij de selectie voor een volgende ronde. Je streak telt lokale kalenderdagen waarop je een oefening of verhaal afrondt.
+Voor de uitbreiding van N5 en N4 is de [JLPT-woordenlijst van elzup](https://github.com/elzup/jlpt-word-list) als referentie gebruikt (via chyyran en Tanos). De Nederlandse omschrijvingen en oefenzinnen zijn voor Kaku geschreven. N5 bevat 556 woorden en 348 zinnen, N4 bevat 794 woorden en 356 zinnen. Varianten met alleen andere leestekens verschijnen nooit samen in een gewone oefenronde. Nieuwe opgaven komen achteraan omdat de geschiedenis naar de positie in de lijst verwijst.
+
+Bij Zelf schrijven gebruikt Kaku een gewoon Japans tekstveld. Schakel op je iPad het Japanse handschrifttoetsenbord in en schrijf een hele zin. Kies de juiste conversie en tik op Controleer. De beoordeling verwacht dezelfde Japanse schrijfwijze en negeert spaties en gangbare leestekens. Bij een alternatieve juiste schrijfwijze kun je het antwoord alsnog goed rekenen. Fouten krijgen meer gewicht bij de selectie voor een volgende ronde. Je streak telt lokale kalenderdagen waarop je een oefening of verhaal afrondt.
 
 Via Te herhalen oefen je openstaande fouten in de laatst gekozen antwoordvorm. Tot tien items krijg je alle vragen. Daarna zijn alleen aantallen van 10, 25 en 50 beschikbaar die in de lijst passen.
 
