@@ -116,6 +116,11 @@ for(const pair of `は onderwerp
 電車 trein
 本 boek
 物語 verhaal
+置 neerzetten, neerleggen (置く)
+置い neerzetten, neerleggen (置く)
+置いて neerleggen, neerzetten
+置いてあった lag er of stond er (was neergelegd of neergezet)
+置いてあった。 Het was daar neergelegd of neergezet.
 学校 school
 ご飯 maaltijd, rijst
 食べ eten
@@ -170,15 +175,34 @@ async function toggleRuby(){
  $('article').classList.toggle('ruby',opt.ruby);
  for(const el of $$('.word')){
  const w=words[el.dataset.i];
- if(/[一-龯々]/.test(w))el.innerHTML=opt.ruby?pronounce(w):esc(w)
+ if(!/[一-龯々]/.test(w))continue;
+ // Read ahead inside this sentence without including ruby text or changing speech offsets.
+ let after='';
+ for(let next=el.nextSibling;next&&after.length<3;next=next.nextSibling){
+  after+=next.nodeType===3?next.data:words[next.dataset.i]
+ }
+ el.innerHTML=opt.ruby?pronounce(w,after):esc(w)
  }
 }
 const segmentWords=new Intl.Segmenter('ja',{granularity:'word'});
-function pronounce(text){
+// The Japanese segmenter can split 置いて into 置 / い / て.
+// Recover the stem from the dictionary form, keeping kana outside the ruby.
+function verbReading(word,after){
+ const match=/^([一-龯々]+)([ぁ-ゖ]*)$/.exec(word);
+ if(!match)return;
+ const [,stem,kana]=match,tail=kana+after;
+ if(stem==='置'&&(!kana||/^[いかきくけこ]/.test(tail)))return 'お'+kana;
+ if(stem==='行'||!/^い[てただで]/.test(tail))return;
+ const ending=/^い[でだ]/.test(tail)?'ぐ':'く';
+ const base=readings.get(stem+ending);
+ if(base?.endsWith(ending))return base.slice(0,-1)+kana
+}
+function pronounce(text,after=''){
  let output='';
  for(const {segment:w,index} of segmentWords.segment(text)){
  const explicit=/^[（(]([ぁ-ゖー]+)[）)]/.exec(text.slice(index+w.length));
- const pronunciation=explicit?.[1]||readings.get(w);
+ const following=text.slice(index+w.length,index+w.length+3)+after;
+ const pronunciation=explicit?.[1]||verbReading(w,following)||readings.get(w);
  if(pronunciation)output+=annotate(w,pronunciation,true);
  else for(const ch of w)output+=annotate(ch,readings.get(ch),true)
  }
