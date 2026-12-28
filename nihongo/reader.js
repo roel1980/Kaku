@@ -155,7 +155,7 @@ function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
  <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.bodyHTML}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
- <aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku alleen je selectie met MyMemory.</small></aside></div>`
+ <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku alleen je selectie met MyMemory.</small></aside></div></div>`
 }
 async function toggleRuby(){
  const button=$('[data-action=furigana]');
@@ -241,6 +241,32 @@ async function explain(text){
 }
 function bindReader(){
  bindSpeaker();
+ const rail=$('.translationRail'),panel=$('.translations');
+ // Anchor to the viewport after the rail reaches the top, even in standalone Safari.
+ const pin=()=>{
+  const rect=rail.getBoundingClientRect();
+  const fixed=innerWidth>700 && rect.top<=parseFloat(getComputedStyle(panel).top);
+  panel.style.setProperty('--rail-top',Math.max(0,rect.top)+'px');
+  if(fixed){
+   panel.style.left=rect.left+'px';
+   panel.style.width=rect.width+'px'
+  }else if(panel.classList.contains('pinned')){
+   panel.style.removeProperty('left');
+   panel.style.removeProperty('width')
+  }
+  panel.classList.toggle('pinned',fixed)
+ };
+ const size=new ResizeObserver(pin);
+ size.observe(rail);
+ window.addEventListener('scroll',pin,{passive:true});
+ window.addEventListener('resize',pin);
+ const stopSpeech=stopReader;
+ stopReader=()=>{
+  size.disconnect();
+  window.removeEventListener('scroll',pin);
+  window.removeEventListener('resize',pin);
+  stopSpeech?.()
+ };
  memo.clear();
  const show=e=>{
  const el=e.target.closest('.word');if(!el||!getSelection().isCollapsed)return;

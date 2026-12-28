@@ -32,9 +32,20 @@ dialog{border:none;border-radius:23px;width:min(440px,93%);padding:36px 28px 28p
 .readerbox article.ruby{line-height:2.22}
 .readerbox article rt{font-size:.54em;letter-spacing:0;color:#587192}
 .readerbox .bottom{border-top:1px solid var(--line);margin-top:30px;padding-top:22px}
-.translations{position:sticky;top:max(20px,env(safe-area-inset-top));padding:clamp(18px,2.2vw,28px);min-width:0}
+.translationRail{display:contents}
+@media(min-width:701px){
+ .translationRail{display:block;align-self:stretch;min-width:0}
+ .translations{
+  --inset:max(20px,env(safe-area-inset-top,0px));
+  position:sticky;top:var(--inset);display:flex;flex-direction:column;
+  max-height:calc(100dvh - max(var(--inset),var(--rail-top,0px)) - max(20px,env(safe-area-inset-bottom,0px)));
+ }
+ .translations.pinned{position:fixed;z-index:2}
+ .translations #translation{min-height:0}
+}
+.translations{padding:clamp(18px,2.2vw,28px);min-width:0}
 .translations h2{color:var(--blue);font-size:18px;display:flex;align-items:center;gap:10px;letter-spacing:-.02em;border-bottom:1px solid var(--line);padding-bottom:18px}
-.translations #translation{display:block;color:var(--ink);padding:0;background:none;margin-top:18px;border-radius:0;max-height:calc(100dvh - 190px);overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
+.translations #translation{display:block;color:var(--ink);padding:0;background:none;margin-top:18px;border-radius:0;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}
 .translations #translation strong{font-size:22px;letter-spacing:0;line-height:1.65}
 .translations #translation span{color:var(--sub);display:block}.translations #translation p{font-size:16px;margin-top:10px}.translations #translation p:first-child{margin:0}
 .translations #translation small{font-weight:650;margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
@@ -79,7 +90,7 @@ main.quiz{margin-top:15px}
 .selectedText rt{font-size:.54em;color:#405f8b;font-weight:450}
 .translations #translation .dutch{font-size:17px;line-height:1.55;color:var(--ink);padding-top:15px;margin-top:12px;border-top:1px solid var(--line)}
 .translations>small{font-size:12px;line-height:1.5;margin-top:18px}
-.translations #translation{max-height:calc(100dvh - 242px)}
+
 .recent{width:100%;border-radius:0;font-weight:400;justify-content:flex-start}
 .recent>b{margin-left:auto}
 .recent>svg:last-child{flex:none;color:var(--blue);margin-left:0;width:18px}
