@@ -204,8 +204,9 @@ function verbReading(word,after,verb){
  const base=readings.get(stem+ending);
  if(base?.endsWith(ending))return base.slice(0,-1)+kana
 }
-function pronounce(text,after=''){
+function pronounce(text,after='',contextVerb){
  const byStart=new Map(japaneseVerbs.find(text+after).map(v=>[v.start,v]));
+ if(contextVerb)byStart.set(0,contextVerb);
  let output='';
  for(const {segment:w,index} of segmentWords.segment(text)){
  const explicit=/^[（(]([ぁ-ゖー]+)[）)]/.exec(text.slice(index+w.length));
@@ -378,7 +379,8 @@ const verbAliases=new Map(Object.entries({くる:'来る',いく:'行く',いう
 function verbGloss(base){
  return ({ある:'er zijn (dingen)',いる:'er zijn (mensen of dieren)',置く:'neerleggen, neerzetten'})[base]||japaneseVerbs.local.get(verbAliases.get(base)||base)
 }
-function describeVerb({form,base},meaning){
+function describeVerb({form,base,purpose},meaning){
+ if(purpose)return base==='迎える'?'ophalen':meaning||'Werkwoordstam';
  const [past,command]=dutchForms.get(verbAliases.get(base)||base)||[];
  const label=kind=>meaning?meaning+' ('+kind+')':kind;
  if(form===base)return meaning||'Basisvorm';
@@ -411,7 +413,7 @@ function describeVerb({form,base},meaning){
  if(/う$/.test(form))return label('voorstel of voornemen');
  return label('beleefde vorm')
 }
-async function explain(text){
+async function explain(text,contextVerb){
  if(!text)return;
  lookup?.abort();
  const request=lookup=new AbortController(),panel=$('#translation');
@@ -419,7 +421,7 @@ async function explain(text){
  panel.scrollTop=0;
  const source=panel.firstChild,target=panel.lastChild;
  source.textContent=text;
- const verbs=japaneseVerbs.find(text);
+ const verbs=contextVerb?.form===text?[contextVerb]:japaneseVerbs.find(text);
  const bases=[...new Set(verbs.map(v=>v.base))];
  const single=verbs.length===1&&verbs[0].form===text.replace(/[。！？!?、.]+$/u,'').trim();
  const entries=bases.map(base=>{
@@ -433,7 +435,7 @@ async function explain(text){
  return {base,label,gloss}
  });
  (loading??=loadReadings()).then(()=>{
- source.innerHTML=pronounce(text);
+ source.innerHTML=pronounce(text,'',contextVerb);
  for(const entry of entries)entry.label.innerHTML=pronounce(entry.base)
  }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
  const entry=single?entries[0]:null;
@@ -472,7 +474,7 @@ async function explain(text){
  target.textContent=error.message==='length'?'Deze zin is te lang voor de vertaaldienst. Selecteer een korter fragment.':error.message==='limit'?'De gratis vertaallimiet is bereikt. Probeer het later opnieuw.':'Vertalen lukt nu niet. Controleer je verbinding en probeer het opnieuw.';
  if(error.message!=='length'){
  const retry=document.createElement('button');retry.className='link';retry.textContent='Opnieuw proberen';
- retry.onclick=()=>explain(text);target.after(retry)
+ retry.onclick=()=>explain(text,contextVerb);target.after(retry)
  }
  }finally{clearTimeout(timeout)}
 }
@@ -516,7 +518,7 @@ function bindReader(){
  for(const w of sentence.querySelectorAll('.word')){
  if(+w.dataset.offset>=verb.start&&+w.dataset.offset<verb.end)w.classList.add('focus')
  }
- explain(verb.form)
+ explain(verb.form,verb)
  }else{el.classList.add('focus');explain(words[el.dataset.i])}
  };
  $('article').onclick=show;
@@ -532,9 +534,20 @@ document.addEventListener('selectionchange',()=>{
  transTimer=setTimeout(()=>{
  const sel=getSelection(),article=$('article');
  if(!article||!sel.rangeCount||sel.isCollapsed||!article.contains(sel.anchorNode)||!article.contains(sel.focusNode))return;
- const text=plainSelection(sel.getRangeAt(0));
+ const range=sel.getRangeAt(0),raw=plainSelection(range,false),text=raw.trim();
+ const node=range.startContainer;
+ const sentence=(node.nodeType===1?node:node.parentElement)?.closest('.sentence');
+ let contextVerb;
+ if(sentence&&sentence.contains(range.endContainer)){
+ const prefix=document.createRange();
+ prefix.selectNodeContents(sentence);
+ prefix.setEnd(node,range.startOffset);
+ const start=plainSelection(prefix,false).length+raw.indexOf(text);
+ prefix.selectNodeContents(sentence);
+ contextVerb=japaneseVerbs.find(plainSelection(prefix,false)).find(v=>v.start===start&&v.form===text)
+ }
  $$('.word.focus').forEach(w=>w.classList.remove('focus'));
- if(text)explain(text)
+ if(text)explain(text,contextVerb)
  },550)
 });
 function readDone(){

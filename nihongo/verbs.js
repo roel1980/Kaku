@@ -65,7 +65,24 @@ function find(text){
   }
   if(match){found.push(match);i=match.last}
  }
- return found
+ // In 買いに行く the stem is meaningful because of the motion verb.
+ const purposes=[];
+ for(const motion of found){
+  const end=motion.start-1;
+  if(text[end]!=='に'||!['来る','行く','帰る','くる','いく','かえる'].includes(motion.base))continue;
+  const particle=tokens.findIndex(t=>t.index===end);
+  let stem;
+  for(let k=particle-1;k>=0&&tokens[k].isWordLike;k--){
+   const start=tokens[k].index,form=text.slice(start,end);
+   if(form.length>24)break;
+   const base=baseOf(form+'ます');
+   if(base)stem={start,end,form,base,last:particle-1,purpose:true}
+  }
+  if(stem)purposes.push(stem)
+ }
+ if(!purposes.length)return found;
+ return found.filter(v=>!purposes.some(p=>v.start>=p.start&&v.end<=p.end))
+  .concat(purposes).sort((a,b)=>a.start-b.start)
 }
 return {find,local}
 })();
