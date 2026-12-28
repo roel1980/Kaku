@@ -162,7 +162,7 @@ function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
  <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.bodyHTML}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
- <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku je selectie en zo nodig de basisvorm met MyMemory.</small></aside></div></div>`
+ <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div></aside></div></div>`
 }
 async function toggleRuby(){
  const button=$('[data-action=furigana]');
@@ -422,9 +422,10 @@ async function explain(text,contextVerb){
  const source=panel.firstChild,target=panel.lastChild;
  source.textContent=text;
  const verbs=contextVerb?.form===text?[contextVerb]:japaneseVerbs.find(text);
- const bases=[...new Set(verbs.map(v=>v.base))];
  const single=verbs.length===1&&verbs[0].form===text.replace(/[。！？!?、.]+$/u,'').trim();
- const entries=bases.map(base=>{
+ let entry;
+ if(single){
+ const base=verbs[0].base;
  const block=document.createElement('div');
  block.className='verbBase';
  block.innerHTML='<b>Basisvorm</b><div class="selectedText" lang="ja"></div><span></span>';
@@ -432,13 +433,12 @@ async function explain(text,contextVerb){
  const label=block.querySelector('[lang]'),gloss=block.lastChild;
  label.textContent=base;
  gloss.textContent=verbGloss(base)||'';
- return {base,label,gloss}
- });
+ entry={base,label,gloss}
+ }
  (loading??=loadReadings()).then(()=>{
  source.innerHTML=pronounce(text,'',contextVerb);
- for(const entry of entries)entry.label.innerHTML=pronounce(entry.base)
+ if(entry)entry.label.innerHTML=pronounce(entry.base)
  }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
- const entry=single?entries[0]:null;
  // Never ask translation memory to guess the meaning of an isolated inflection.
  if(entry){
  const meaning=entry.gloss.textContent;
