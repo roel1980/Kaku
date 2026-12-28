@@ -116,6 +116,8 @@ for(const pair of `は onderwerp
 電車 trein
 本 boek
 物語 verhaal
+飲みました dronk, heeft gedronken
+飲んだ dronk, heeft gedronken
 置 neerzetten, neerleggen (置く)
 置い neerzetten, neerleggen (置く)
 置いて neerleggen, neerzetten
@@ -160,7 +162,7 @@ function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
  <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.bodyHTML}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
- <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku alleen je selectie met MyMemory.</small></aside></div></div>`
+ <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div><small>Voor online vertaling deelt Kaku je selectie en zo nodig de basisvorm met MyMemory.</small></aside></div></div>`
 }
 async function toggleRuby(){
  const button=$('[data-action=furigana]');
@@ -178,7 +180,7 @@ async function toggleRuby(){
  if(!/[一-龯々]/.test(w))continue;
  // Read ahead inside this sentence without including ruby text or changing speech offsets.
  let after='';
- for(let next=el.nextSibling;next&&after.length<3;next=next.nextSibling){
+ for(let next=el.nextSibling;next&&after.length<16;next=next.nextSibling){
   after+=next.nodeType===3?next.data:words[next.dataset.i]
  }
  el.innerHTML=opt.ruby?pronounce(w,after):esc(w)
@@ -187,10 +189,15 @@ async function toggleRuby(){
 const segmentWords=new Intl.Segmenter('ja',{granularity:'word'});
 // The Japanese segmenter can split 置いて into 置 / い / て.
 // Recover the stem from the dictionary form, keeping kana outside the ruby.
-function verbReading(word,after){
+function verbReading(word,after,verb){
  const match=/^([一-龯々]+)([ぁ-ゖ]*)$/.exec(word);
  if(!match)return;
  const [,stem,kana]=match,tail=kana+after;
+ if(verb?.base==='来る')return (/^来(る|れ)/.test(verb.form)?'く':/^来(な|よ|ら|さ)/.test(verb.form)?'こ':'き')+kana;
+ if(verb?.base.startsWith(stem)){
+ const suffix=verb.base.slice(stem.length),reading=readings.get(verb.base);
+ if(suffix&&/^[ぁ-ゖ]+$/.test(suffix)&&reading?.endsWith(suffix))return reading.slice(0,-suffix.length)+kana
+ }
  if(stem==='置'&&(!kana||/^[いかきくけこ]/.test(tail)))return 'お'+kana;
  if(stem==='行'||!/^い[てただで]/.test(tail))return;
  const ending=/^い[でだ]/.test(tail)?'ぐ':'く';
@@ -198,11 +205,12 @@ function verbReading(word,after){
  if(base?.endsWith(ending))return base.slice(0,-1)+kana
 }
 function pronounce(text,after=''){
+ const byStart=new Map(japaneseVerbs.find(text+after).map(v=>[v.start,v]));
  let output='';
  for(const {segment:w,index} of segmentWords.segment(text)){
  const explicit=/^[（(]([ぁ-ゖー]+)[）)]/.exec(text.slice(index+w.length));
  const following=text.slice(index+w.length,index+w.length+3)+after;
- const pronunciation=explicit?.[1]||verbReading(w,following)||readings.get(w);
+ const pronunciation=explicit?.[1]||verbReading(w,following,byStart.get(index))||readings.get(w);
  if(pronunciation)output+=annotate(w,pronunciation,true);
  else for(const ch of w)output+=annotate(ch,readings.get(ch),true)
  }
@@ -225,6 +233,12 @@ async function translateSelection(text,signal){
  memo.set(text,decoded);
  return decoded
 }
+function showCard(panel,ja,nl){
+ if(!panel.isConnected||!nl?.trim())return;
+ const card={side:'read',ja,nl};
+ panel.insertAdjacentHTML('beforeend',addCardButton(card));
+ panel.lastElementChild.cardData=card
+}
 async function explain(text){
  if(!text)return;
  lookup?.abort();
@@ -233,7 +247,25 @@ async function explain(text){
  panel.scrollTop=0;
  const source=panel.firstChild,target=panel.lastChild;
  source.textContent=text;
- (loading??=loadReadings()).then(()=>{source.innerHTML=pronounce(text)}).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
+ const verbs=japaneseVerbs.find(text);
+ const bases=[...new Set(verbs.map(v=>v.base))];
+ const single=verbs.length===1&&verbs[0].form===text.replace(/[。！？!?、.]+$/u,'').trim();
+ const entries=bases.map(base=>{
+ const block=document.createElement('div');
+ block.className='verbBase';
+ block.innerHTML='<b>Basisvorm</b><div class="selectedText" lang="ja"></div><span></span>';
+ panel.append(block);
+ const label=block.querySelector('[lang]'),gloss=block.lastChild;
+ label.textContent=base;
+ gloss.textContent=japaneseVerbs.local.get(base)||'';
+ return {base,label,gloss}
+ });
+ (loading??=loadReadings()).then(()=>{
+ source.innerHTML=pronounce(text);
+ for(const entry of entries)entry.label.innerHTML=pronounce(entry.base)
+ }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
+ const entry=single?entries[0]:null;
+ if(entry?.gloss.textContent)showCard(panel,entry.base,entry.gloss.textContent);
  const timeout=setTimeout(()=>request.abort(),15000);
  try{
  const parts=[];
@@ -250,10 +282,15 @@ async function explain(text){
  translations.push(await translateSelection(part,request.signal))
  }
  target.textContent=translations.join(' ');
- if(target.isConnected&&target.textContent.trim()){
- const card={side:'read',ja:text,nl:target.textContent};
- target.insertAdjacentHTML('afterend',addCardButton(card));
- target.nextElementSibling.cardData=card
+ if(!entry)showCard(panel,text,target.textContent);
+ else if(!entry.gloss.textContent&&panel.isConnected&&!request.signal.aborted){
+ try{
+ const nl=await translateSelection(entry.base,request.signal);
+ entry.gloss.textContent=nl;
+ showCard(panel,entry.base,nl)
+ }catch{
+ entry.gloss.textContent='Betekenis niet beschikbaar. Tik opnieuw op het werkwoord.'
+ }
  }
  }catch(error){
  target.textContent=error.message==='length'?'Deze zin is te lang voor de vertaaldienst. Selecteer een korter fragment.':error.message==='limit'?'De gratis vertaallimiet is bereikt. Probeer het later opnieuw.':'Vertalen lukt nu niet. Controleer je verbinding en probeer het opnieuw.';
@@ -295,15 +332,24 @@ function bindReader(){
  const show=e=>{
  const el=e.target.closest('.word');if(!el||!getSelection().isCollapsed)return;
  clearTimeout(transTimer);
- $('.word.focus')?.classList.remove('focus');el.classList.add('focus');explain(words[el.dataset.i])
+ const sentence=el.closest('.sentence'),offset=Number(el.dataset.offset);
+ const range=document.createRange();range.selectNodeContents(sentence);
+ const verb=japaneseVerbs.find(plainSelection(range,false)).find(v=>v.start<=offset&&offset<v.end);
+ $$('.word.focus').forEach(w=>w.classList.remove('focus'));
+ if(verb){
+ for(const w of sentence.querySelectorAll('.word')){
+ if(+w.dataset.offset>=verb.start&&+w.dataset.offset<verb.end)w.classList.add('focus')
+ }
+ explain(verb.form)
+ }else{el.classList.add('focus');explain(words[el.dataset.i])}
  };
  $('article').onclick=show;
  $('article').onkeydown=e=>{if(e.key==='Enter')show(e)}
 }
-function plainSelection(range){
+function plainSelection(range,trim=true){
  const fragment=range.cloneContents();
  fragment.querySelectorAll('rt,rp').forEach(n=>n.remove());
- return fragment.textContent.trim()
+ return trim?fragment.textContent.trim():fragment.textContent
 }
 document.addEventListener('selectionchange',()=>{
  clearTimeout(transTimer);
@@ -311,7 +357,7 @@ document.addEventListener('selectionchange',()=>{
  const sel=getSelection(),article=$('article');
  if(!article||!sel.rangeCount||sel.isCollapsed||!article.contains(sel.anchorNode)||!article.contains(sel.focusNode))return;
  const text=plainSelection(sel.getRangeAt(0));
- $('.word.focus')?.classList.remove('focus');
+ $$('.word.focus').forEach(w=>w.classList.remove('focus'));
  if(text)explain(text)
  },550)
 });

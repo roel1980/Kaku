@@ -191,3 +191,6 @@ header{padding-top:env(safe-area-inset-top)}
 .fcRow .meter{flex:none;font-variant-numeric:tabular-nums}
 .fcRow .meter b{min-width:26px;text-align:right}
 @media(max-width:520px){.fcRow .meter i{width:14px}}
+#translation .verbBase{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.verbBase b{display:block;color:var(--blue);font-size:14px;margin-bottom:8px}
+.verbBase span:empty{display:none}
