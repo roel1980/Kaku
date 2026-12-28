@@ -239,6 +239,178 @@ function showCard(panel,ja,nl){
  panel.insertAdjacentHTML('beforeend',addCardButton(card));
  panel.lastElementChild.cardData=card
 }
+// Dutch singular past and imperative. A dot marks the insertion point
+// for "alsjeblieft" in separable verbs.
+const dutchForms=new Map(`来る kwam kom
+言う zei zeg
+行く ging ga
+見る zag kijk
+見せる liet.zien laat.zien
+飲む dronk drink
+食べる at eet
+読む las lees
+書く schreef schrijf
+聞く luisterde luister
+話す praatte praat
+帰る ging.naar_huis ga.naar_huis
+勉強する studeerde studeer
+する deed doe
+置く legde.neer leg.neer
+待つ wachtte wacht
+買う kocht koop
+教える gaf.les geef.les
+考える dacht.na denk.na
+思う dacht denk
+答える antwoordde antwoord
+会う ontmoette ontmoet
+寝る ging.naar_bed ga.naar_bed
+起きる stond.op sta.op
+働く werkte werk
+遊ぶ speelde speel
+走る rende ren
+歩く liep loop
+泳ぐ zwom zwem
+立つ stond.op sta.op
+座る ging.zitten ga.zitten
+持つ hield.vast houd.vast
+取る pakte pak
+出る ging.naar_buiten ga.naar_buiten
+出す haalde.eruit haal.eruit
+入る kwam.binnen kom.binnen
+入れる deed.erin doe.erin
+開ける maakte.open maak.open
+閉める deed.dicht doe.dicht
+開く ging.open
+閉まる ging.dicht
+笑う lachte lach
+泣く huilde huil
+歌う zong zing
+踊る danste dans
+着く kwam.aan kom.aan
+着る droeg draag
+脱ぐ trok.uit trek.uit
+使う gebruikte gebruik
+作る maakte maak
+料理する kookte kook
+休む rustte.uit rust.uit
+分かる begreep
+知る kwam.te_weten
+覚える onthield onthoud
+忘れる vergat vergeet
+習う leerde leer
+借りる leende leen
+貸す leende.uit leen.uit
+返す gaf.terug geef.terug
+送る stuurde stuur
+売る verkocht verkoop
+住む woonde woon
+切る knipte knip
+押す duwde duw
+引く trok trek
+洗う waste was
+急ぐ haastte.zich haast.je
+手伝う hielp.mee help.mee
+探す zocht zoek
+見つける vond vind
+見つかる werd.gevonden
+乗る stapte.in stap.in
+降りる stapte.uit stap.uit
+乗り換える stapte.over stap.over
+飛ぶ vloog vlieg
+渡る stak.over steek.over
+渡す overhandigde overhandig
+通る ging.voorbij ga.voorbij
+出発する vertrok vertrek
+出かける ging.de_deur_uit ga.de_deur_uit
+止まる stopte stop
+止める zette.stop zet.stop
+始める begon begin
+始まる begon
+終わる eindigde
+終える rondde.af rond.af
+続く ging.door
+続ける ging.door ga.door
+なる werd word
+できる kon
+ある was.er
+いる was.er
+生きる leefde leef
+生まれる werd.geboren
+死ぬ stierf
+壊れる ging.kapot
+壊す maakte.kapot maak.kapot
+直す repareerde repareer
+折る vouwde vouw
+貼る plakte plak
+消す zette.uit zet.uit
+つける zette.aan zet.aan
+呼ぶ riep roep
+拾う raapte.op raap.op
+撮る fotografeerde fotografeer
+調べる onderzocht onderzoek
+決める besloot beslis
+選ぶ koos kies
+試す probeerde.uit probeer.uit
+戻る keerde.terug keer.terug
+動く bewoog beweeg
+集める verzamelde verzamel
+集まる kwam.bijeen kom.bijeen
+頑張る deed.zijn_best doe.je_best
+頼む verzocht verzoek
+払う betaalde betaal
+眠る sliep slaap
+もらう ontving ontvang
+あげる gaf geef
+くれる gaf
+やる deed doe
+降る viel
+咲く bloeide
+吹く blies blaas
+負ける verloor
+勝つ won win
+なくなる verdween
+伝える bracht.over breng.over
+置いておく legde.klaar leg.klaar`.split('\n').map(line=>{
+ const [base,...forms]=line.split(' ');
+ return [base,forms.map(x=>x.replaceAll('_',' '))]
+}));
+const verbAliases=new Map(Object.entries({くる:'来る',いく:'行く',いう:'言う',のむ:'飲む',たべる:'食べる',よむ:'読む',かく:'書く',みる:'見る',きく:'聞く',はなす:'話す'}));
+function verbGloss(base){
+ return ({ある:'er zijn (dingen)',いる:'er zijn (mensen of dieren)',置く:'neerleggen, neerzetten'})[base]||japaneseVerbs.local.get(verbAliases.get(base)||base)
+}
+function describeVerb({form,base},meaning){
+ const [past,command]=dutchForms.get(verbAliases.get(base)||base)||[];
+ const label=kind=>meaning?meaning+' ('+kind+')':kind;
+ if(form===base)return meaning||'Basisvorm';
+ if(form==='急いでください')return 'haast je alsjeblieft';
+ if(form==='頑張ってください')return 'doe alsjeblieft je best';
+ if(form==='置いてあった')return 'Het was daar neergelegd of neergezet.';
+ if(form==='書いてあった')return 'Er stond geschreven.';
+ if(form==='知っている'||form==='知っています')return 'weet';
+ if(form==='知っていた'||form==='知っていました')return 'wist';
+ if(form.endsWith('ください'))return command?(command.includes('.')?command.replace('.',' alsjeblieft '):command+' alsjeblieft'):label('beleefd verzoek');
+ if(/[てで](いる|いた|いない|いなかった|います|いました|いません|いませんでした)$/.test(form)){
+ const neg=/い(ない|なかった|ません|ませんでした)$/.test(form);
+ const was=/た$/.test(form);
+ return label((neg?'ontkennend, ':'')+(was?'voortdurende handeling of toestand in het verleden':'voortdurende handeling of toestand'))
+ }
+ if(/[てで](ある|あった|あります|ありました)$/.test(form))return label('resultaat van een eerdere handeling');
+ if(/[てで]しま/.test(form))return label('afgerond of onbedoeld');
+ if(/たくなかった$/.test(form))return label('wilde niet');
+ if(/たくない$/.test(form))return label('wil niet');
+ if(/たかった$/.test(form))return label('wilde');
+ if(/たい$/.test(form))return label('wil graag');
+ if(/なかった$|ませんでした$/.test(form))return past&&!past.includes('.')?past+' niet':label('ontkennend, verleden tijd');
+ if(/ないで$|なくて$|ない$|ません$/.test(form))return label('ontkennend');
+ if(/なければ$/.test(form))return label('als … niet');
+ if(/ば$|[ただ]ら$/.test(form))return label('voorwaardelijk');
+ if(/ながら$/.test(form))return label('terwijl');
+ if(/[ただ]り$/.test(form))return label('voorbeeld uit een opsomming');
+ if(/[ただ]$/.test(form))return past?past.replace('.',' '):label('verleden tijd');
+ if(/[てで]$/.test(form))return label('te-vorm');
+ if(/う$/.test(form))return label('voorstel of voornemen');
+ return label('beleefde vorm')
+}
 async function explain(text){
  if(!text)return;
  lookup?.abort();
@@ -257,7 +429,7 @@ async function explain(text){
  panel.append(block);
  const label=block.querySelector('[lang]'),gloss=block.lastChild;
  label.textContent=base;
- gloss.textContent=japaneseVerbs.local.get(base)||'';
+ gloss.textContent=verbGloss(base)||'';
  return {base,label,gloss}
  });
  (loading??=loadReadings()).then(()=>{
@@ -265,9 +437,22 @@ async function explain(text){
  for(const entry of entries)entry.label.innerHTML=pronounce(entry.base)
  }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
  const entry=single?entries[0]:null;
- if(entry?.gloss.textContent)showCard(panel,entry.base,entry.gloss.textContent);
+ // Never ask translation memory to guess the meaning of an isolated inflection.
+ if(entry){
+ const meaning=entry.gloss.textContent;
+ target.textContent=describeVerb(verbs[0],meaning);
+ if(meaning){showCard(panel,entry.base,meaning);return}
+ }
  const timeout=setTimeout(()=>request.abort(),15000);
  try{
+ if(entry){
+ const nl=await translateSelection(entry.base,request.signal);
+ if(request.signal.aborted||!target.isConnected)return;
+ entry.gloss.textContent=nl;
+ target.textContent=describeVerb(verbs[0],nl);
+ showCard(panel,entry.base,nl);
+ return
+ }
  const parts=[];
  for(const sentence of text.split(/(?<=[。！？])|\n/u)){
  if(!sentence.trim())continue;
@@ -282,16 +467,7 @@ async function explain(text){
  translations.push(await translateSelection(part,request.signal))
  }
  target.textContent=translations.join(' ');
- if(!entry)showCard(panel,text,target.textContent);
- else if(!entry.gloss.textContent&&panel.isConnected&&!request.signal.aborted){
- try{
- const nl=await translateSelection(entry.base,request.signal);
- entry.gloss.textContent=nl;
- showCard(panel,entry.base,nl)
- }catch{
- entry.gloss.textContent='Betekenis niet beschikbaar. Tik opnieuw op het werkwoord.'
- }
- }
+ showCard(panel,text,target.textContent);
  }catch(error){
  target.textContent=error.message==='length'?'Deze zin is te lang voor de vertaaldienst. Selecteer een korter fragment.':error.message==='limit'?'De gratis vertaallimiet is bereikt. Probeer het later opnieuw.':'Vertalen lukt nu niet. Controleer je verbinding en probeer het opnieuw.';
  if(error.message!=='length'){
