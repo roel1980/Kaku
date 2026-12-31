@@ -44,7 +44,9 @@ Bewaar een vraag bij het nakijken of in een recente oefening. Een leeskaart bewa
 
 ## Lokale AI
 
-Kies bij Vertaling de knop Lokale AI en daarna Downloaden en inschakelen. Kaku onthoudt deze voorkeur op dit apparaat. Voor WebLLM en Qwen3.5-2B is een browser met WebGPU nodig. Reken op circa 1,1 GB voor de eerste download. De browser kan de modelbestanden uit de cache verwijderen. Downloaden gebeurt via internet, de analyse van de tekst op het apparaat.
+Kies bij Vertaling de knop Lokale AI en daarna Downloaden en inschakelen. Kaku onthoudt deze voorkeur op dit apparaat. Voor WebLLM en Qwen3.5-2B is een browser met WebGPU nodig. Reken op circa 1,1 GB voor de eerste download. Met ‘Kleiner model proberen’ kies je Qwen3.5-0.8B (circa 450 MB). Dit gebruikt minder werkgeheugen en kan minder nauwkeurig zijn. Kaku onthoudt het gekozen model na een geslaagde proefvertaling. De browser kan de modelbestanden uit de cache verwijderen. Downloaden gebeurt via internet, de analyse van de tekst op het apparaat.
+
+Downloaden, laden in het werkgeheugen, voorbereiden van de grafische chip en vertalen van de proefzin zijn aparte stappen. Bij een fout toont ‘Technische details’ de stap en de fout van de browser. Als alleen de proefvertaling afwijkt, kun je deze opnieuw proberen met het al geladen model.
 
 Bij elke selectie krijgt het model de zin met de gekozen passage op de juiste plek gemarkeerd. Kaku controleert onder meer of een voorgestelde werkwoordsvorm bij de selectie past. Expliciete lezingen en herkende vaste patronen hebben voorrang. Zo nodig valt Kaku in deze modus terug op het lokale woordenboek. MyMemory blijft uitgeschakeld. Een model kan zich vergissen.
 

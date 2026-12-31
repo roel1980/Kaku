@@ -43,3 +43,56 @@ test('ignore malformed readings, never render markup and cancel old selections',
  ctrl.abort();
  await assert.rejects(model.analyze('新',0,'新',true,ctrl.signal),{name:'AbortError'})
 });
+test('the 100% weight load and the GPU startup are separate steps',async()=>{
+ const model=env.createLocalJapanese(async()=>({
+  async CreateMLCEngine(id,options){
+   options.initProgressCallback({text:'Fetching param cache[31/31]',progress:1});
+   assert.equal(model.failure(Error('fetch failed')).code,'download');
+   options.initProgressCallback({text:'Loading model from cache[31/31]',progress:1});
+   assert.equal(model.failure(Error('load failed')).code,'memory');
+   options.initProgressCallback({text:'Loading GPU shader modules[9/9]',progress:1});
+   throw Error('A valid external Instance reference no longer exists.')
+  }
+ }));
+ const error=await model.analyze('本',0,'本',true,new AbortController().signal).catch(e=>e);
+ const failure=model.failure(error);
+ assert.equal(failure.code,'device');
+ assert.match(failure.detail,/gpu-init/);
+ assert.equal(model.failure({name:'QuotaExceededError'}).code,'cache')
+});
+test('failed structured decoding retries without loading the model twice',async()=>{
+ let loads=0,attempts=0;
+ const model=env.createLocalJapanese(async()=>({
+  async CreateMLCEngine(){
+   loads++;
+   return {chat:{completions:{create:async request=>{
+    attempts++;
+    if(request.response_format)throw Error('Could not initialize grammar matcher');
+    return {choices:[{message:{content:'<think></think>\n```json\n{"nl":"boek"}\n```'}}]}
+   }}}}
+  }
+ }));
+ const result=await model.analyze('私は本を読みます。',2,'本',true,new AbortController().signal);
+ assert.equal(result.nl,'boek');
+ assert.equal(attempts,2);
+ assert.equal(loads,1)
+});
+test('a failed Dutch probe cannot be cached as a successful activation',async()=>{
+ let loads=0,attempts=0;
+ const model=env.createLocalJapanese(async()=>({
+  async CreateMLCEngine(){
+   loads++;
+   return {chat:{completions:{create:async request=>{
+    const nl=++attempts<=2?'book':'boek';
+    return {choices:[{message:{content:JSON.stringify({nl})}}]}
+   }}}}
+  }
+ }));
+ const probe=()=>model.analyze('私は本を読みます。',2,'本',true,new AbortController().signal,true);
+ await assert.rejects(probe(),/check/);
+ assert.equal(attempts,2);
+ assert.equal(model.enabled,false);
+ assert.equal((await probe()).nl,'boek');
+ assert.equal(attempts,3);
+ assert.equal(loads,1)
+});

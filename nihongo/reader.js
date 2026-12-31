@@ -565,7 +565,7 @@ async function explain(text,context=readingContext(text),start=0){
  }catch(error){
  if(request.signal.aborted||!target.isConnected)return;
  const note=document.createElement('small');
- note.textContent='Lokale AI niet beschikbaar. Alleen het woordenboek is gebruikt.';
+ note.textContent=localJapanese.failure(error).help+' Alleen het woordenboek is gebruikt.';
  panel.append(note)
  }
  }
