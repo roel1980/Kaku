@@ -162,7 +162,7 @@ function reader(){
  return `<div class="book"><section class="panel readerbox"><div class="topline">${btn('read',I('ArrowLeft')+' Verhalen','link')}${btn('furigana',I('Eye')+' Furigana','outline','aria-pressed="false"')}</div>
  <h1>${esc(story.title)}</h1>${speakerControls()}<article lang="ja">${story.bodyHTML}</article>
  <div class="bottom">${btn('read','Mijn verhalen','link')}${btn('turn','Gelezen'+I('Check'),'primary')}</div></section>
- <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling</h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div></aside></div></div>`
+ <div class="translationRail"><aside class="panel translations"><h2>${I('Languages')} Vertaling<button type="button" class="link" style="margin-left:auto;font-size:13px;letter-spacing:normal" id="localJapanese">Lokale AI</button></h2><div id="translation" aria-live="polite"><p>Tik op een woord of selecteer een zin voor de uitspraak en de Nederlandse vertaling.</p></div></aside></div></div>`
 }
 async function toggleRuby(){
  const button=$('[data-action=furigana]');
@@ -175,6 +175,9 @@ async function toggleRuby(){
  opt.ruby=!opt.ruby;
  button.setAttribute('aria-pressed',String(opt.ruby));
  $('article').classList.toggle('ruby',opt.ruby);
+ renderRuby()
+}
+function renderRuby(){
  for(const sentence of $$('.sentence')){
  const context=opt.ruby?sentenceContext(sentence):null;
  for(const el of sentence.querySelectorAll('.word')){
@@ -193,7 +196,7 @@ function verbReading(word,after,verb){
  const [,stem,kana]=match,tail=kana+after;
  if(verb?.base==='来る')return (/^来(る|れ)/.test(verb.form)?'く':/^来(な|よ|ら|さ)/.test(verb.form)?'こ':'き')+kana;
  if(verb?.base.startsWith(stem)){
- const suffix=verb.base.slice(stem.length),reading=readings.get(verb.base);
+ const suffix=verb.base.slice(stem.length),reading=verb.baseKana||readings.get(verb.base);
  if(suffix&&/^[ぁ-ゖ]+$/.test(suffix)&&reading?.endsWith(suffix))return reading.slice(0,-suffix.length)+kana
  }
  if(stem==='置'&&(!kana||/^[いかきくけこ]/.test(tail)))return 'お'+kana;
@@ -204,14 +207,20 @@ function verbReading(word,after,verb){
 }
 // Offsets correspond to the original text in spokenParagraph (without ruby).
 function readingContext(text){
- const verbs=japaneseVerbs.find(text);
- return {text,verbs,byStart:new Map(verbs.map(v=>[v.start,v]))}
+ const verbs=japaneseVerbs.find(text).filter(v=>v.form!=='初めて');
+ for(const v of verbs){
+ const left=text.slice(0,v.start).split(/[。！？、\n]/).pop();
+ if(v.base==='降る'&&v.form.startsWith('降り')&&!/(?:雨|雪|霜|ひょう|雹|あられ)/.test(left)&&/(?:駅|電車|バス|車|タクシー|ここで|そこで|次で|階で|を$)/.test(left))v.base='降りる';
+ if(v.base==='割る'){v.baseKana='わる';v.gloss='breken, stukmaken'}
+ if(v.base==='描く'&&/(?:絵|漫画|似顔絵|イラスト)を/.test(left)){v.baseKana='かく';v.gloss='tekenen'}
+ if(v.base==='開く'){
+ if(/を[^をがは]*$/.test(left)){v.baseKana='ひらく';v.gloss=/(?:会議|会合|式)を/.test(left)?'organiseren':'openen'}
+ else if(/(?:店|ドア|窓|扉|門|図書館|銀行|コンビニ|スーパー|博物館)/.test(left))v.baseKana='あく'
+ }
+ }
+ return {text,verbs,byStart:new Map(verbs.map(v=>[v.start,v])),hints:learnedReadings.get(text)}
 }
-function sentenceContext(sentence){
- const range=document.createRange();
- range.selectNodeContents(sentence);
- return readingContext(plainSelection(range,false))
-}
+function sentenceContext(sentence){return readingContext(sentenceText(sentence))}
 const smallNumbers='一二三四五六七八九十';
 const minuteReadings=['いっぷん','にふん','さんぷん','よんぷん','ごふん','ろっぷん','ななふん','はっぷん','きゅうふん','じゅっぷん'];
 // Resolve a word where it occurs. Intl.Segmenter can include particles in
@@ -250,6 +259,7 @@ function wordSense(word,text,start){
  const n=smallNumbers.indexOf(hours[1])+1||hours[1].normalize('NFKC');
  return {nl:hours[2]?'na het '+n+'e lesuur':n+' uur later'}
  }
+ if(word==='何時'&&/^(?:に|から|まで|です|だ|ごろ|頃)/.test(after))return {kana:'なんじ',nl:'hoe laat'};
  if(word==='何'){
  if(/^(?:です|でし|だ|の|時|分|年|月|日|歳|回|個|本|枚|階|番)/.test(after))return {kana:'なん',nl:'wat'};
  if(/^[をがもか]/.test(after))return {kana:'なに',nl:'wat'}
@@ -275,12 +285,25 @@ function wordSense(word,text,start){
  return {kana:/[一三四六八十013468０１３４６８]$/.test(before)?'ぷん':'ふん',nl:'minuut'}
  }
 }
+// The reader and both speech paths must choose the same contextual reading.
+// Local voices can start before the dictionary has finished downloading.
+const learnedReadings=new Map();
+let readingRevision=0;
+function contextualKana(word,context,pos){
+ const sense=wordSense(word,context.text,pos);
+ if(sense?.kana)return sense.kana;
+ const hint=context.hints?.get(pos);
+ if(hint?.word===word)return hint.kana;
+ if(readings){
+ const end=pos+word.length;
+ return verbReading(word,context.text.slice(end,end+16),context.byStart.get(pos))
+ }
+}
 function pronounce(text,context=readingContext(text),start=0){
  let output='';
  for(const {segment:w,index} of segmentWords.segment(text)){
- const pos=start+index,end=pos+w.length;
- const following=context.text.slice(end,end+16);
- const pronunciation=wordSense(w,context.text,pos)?.kana||verbReading(w,following,context.byStart.get(pos))||readings.get(w);
+ const pos=start+index;
+ const pronunciation=contextualKana(w,context,pos)||readings.get(w);
  if(pronunciation)output+=annotate(w,pronunciation,true);
  else{
  let offset=pos;
@@ -293,7 +316,7 @@ function pronounce(text,context=readingContext(text),start=0){
  return output
 }
 const memo=new Map();
-let lookup;
+let lookup,lastSelection;
 async function translateSelection(text,signal){
  if(meanings.has(text))return meanings.get(text);
  if(memo.has(text))return memo.get(text);
@@ -455,9 +478,9 @@ const verbAliases=new Map(Object.entries({くる:'来る',いく:'行く',いう
 function verbGloss(base){
  return ({ある:'er zijn (dingen)',いる:'er zijn (mensen of dieren)',置く:'neerleggen, neerzetten'})[base]||japaneseVerbs.local.get(verbAliases.get(base)||base)
 }
-function describeVerb({form,base,purpose},meaning){
+function describeVerb({form,base,purpose,gloss},meaning){
  if(purpose)return base==='迎える'?'ophalen':meaning||'Werkwoordstam';
- const [past,command]=dutchForms.get(verbAliases.get(base)||base)||[];
+ const [past,command]=gloss?[]:dutchForms.get(verbAliases.get(base)||base)||[];
  const label=kind=>meaning?meaning+' ('+kind+')':kind;
  if(form===base)return meaning||'Basisvorm';
  if(form==='急いでください')return 'haast je alsjeblieft';
@@ -489,8 +512,29 @@ function describeVerb({form,base,purpose},meaning){
  if(/う$/.test(form))return label('voorstel of voornemen');
  return label('beleefde vorm')
 }
+// Only use a model reading if its okurigana match the selected spelling.
+// A verb can span multiple browser tokens. Keep the kana after the first token.
+function rememberReading(text,context,start,kana){
+ const match=/^([一-龯々]+)([ぁ-ゖ]*)$/.exec(text);
+ if(!match||!kana||!kana.endsWith(match[2])||kana.length<=match[2].length||kana.length>match[1].length*5+match[2].length)return;
+ const token=segmentWords.segment(context.text).containing(start);
+ if(!token||token.index!==start||!text.startsWith(token.segment)||!token.segment.startsWith(match[1]))return;
+ const word=token.segment,reading=kana.slice(0,kana.length-(text.length-word.length));
+ if(!reading||wordSense(word,context.text,start)?.kana)return;
+ if(!context.hints){context.hints=new Map();learnedReadings.set(context.text,context.hints)}
+ if(context.hints.get(start)?.kana===reading)return kana;
+ context.hints.set(start,{word,kana:reading});readingRevision++;
+ if(opt.ruby&&getSelection().isCollapsed){
+ for(const el of $$('.word[data-offset="'+start+'"]')){
+ if(words[el.dataset.i]===word&&sentenceText(el.closest('.sentence'))===context.text)
+ el.innerHTML=annotate(word,reading,true)
+ }
+ }
+ return kana
+}
 async function explain(text,context=readingContext(text),start=0){
  if(!text)return;
+ lastSelection={text,sentence:context.text,start};
  const sense=wordSense(text,context.text,start);
  const contextVerb=context.byStart.get(start);
  lookup?.abort();
@@ -499,24 +543,53 @@ async function explain(text,context=readingContext(text),start=0){
  panel.scrollTop=0;
  const source=panel.firstChild,target=panel.lastChild;
  source.textContent=text;
- const verbs=contextVerb?.form===text?[contextVerb]:japaneseVerbs.find(text);
+ const verbs=contextVerb?.form===text?[contextVerb]:readingContext(text).verbs;
  const single=verbs.length===1&&verbs[0].form===text.replace(/[。！？!?、.]+$/u,'').trim();
- let entry;
+ const word=single||[...segmentWords.segment(text)].length===1;
+ const local=localJapanese.enabled;
+ let analysis,entry,cardKana=sense?.kana;
+ const renderSource=()=>{source.innerHTML=pronounce(text,context,start)};
+ (loading??=loadReadings()).then(()=>{
+ renderSource();
+ if(entry&&!entry.kana)entry.label.innerHTML=pronounce(entry.base)
+ }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
+ if(local){
+ target.textContent='Zin analyseren…';
+ try{
+ analysis=await localJapanese.analyze(context.text,start,text,word,request.signal);
+ if(request.signal.aborted||!target.isConnected)return;
+ if(!sense?.kana&&analysis.kana&&!contextVerb?.baseKana){
+ cardKana=rememberReading(text,context,start,analysis.kana);
+ if(readings)renderSource()
+ }
+ }catch(error){
+ if(request.signal.aborted||!target.isConnected)return;
+ const note=document.createElement('small');
+ note.textContent='Lokale AI niet beschikbaar. Alleen het woordenboek is gebruikt.';
+ panel.append(note)
+ }
+ }
  if(single){
- const base=verbs[0].base;
+ const v=verbs[0];
+ // Accept an alternative lemma only when it can produce this exact inflection.
+ const base=analysis?.base&&!v.baseKana&&!v.purpose&&japaneseVerbs.canInflect(analysis.base,v.form)?analysis.base:v.base;
+ const useAI=analysis?.base===base;
+ const kana=v.baseKana||(useAI?analysis.baseKana:undefined);
  const block=document.createElement('div');
  block.className='verbBase';
  block.innerHTML='<b>Basisvorm</b><div class="selectedText" lang="ja"></div><span></span>';
  panel.append(block);
  const label=block.querySelector('[lang]'),gloss=block.lastChild;
- label.textContent=base;
- gloss.textContent=verbGloss(base)||'';
- entry={base,label,gloss}
+ label.innerHTML=kana?annotate(base,kana,true):readings?pronounce(base):esc(base);
+ gloss.textContent=v.gloss||(useAI?analysis.baseNl:'')||verbGloss(base)||'';
+ entry={base,label,gloss,kana}
  }
- (loading??=loadReadings()).then(()=>{
- source.innerHTML=pronounce(text,context,start);
- if(entry)entry.label.innerHTML=pronounce(entry.base)
- }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
+ if(analysis&&(!entry||entry.gloss.textContent)){
+ target.textContent=sense?.nl||analysis.nl;
+ if(entry)showCard(panel,entry.base,entry.gloss.textContent,entry.kana);
+ else showCard(panel,text,target.textContent,cardKana);
+ return
+ }
  // Context-specific meanings must take precedence over the surface-form cache.
  if(!entry&&sense?.nl){
  target.textContent=sense.nl;
@@ -527,7 +600,13 @@ async function explain(text,context=readingContext(text),start=0){
  if(entry){
  const meaning=entry.gloss.textContent;
  target.textContent=describeVerb(verbs[0],meaning);
- if(meaning){showCard(panel,entry.base,meaning);return}
+ if(meaning){showCard(panel,entry.base,meaning,verbs[0].baseKana);return}
+ }
+ if(local){
+ target.textContent=analysis?.nl||meanings.get(text)||'Geen lokale vertaling gevonden.';
+ if(!entry&&meanings.has(text))showCard(panel,text,target.textContent,cardKana);
+ const retry=document.createElement('button');retry.className='link';retry.textContent='Opnieuw proberen';
+ retry.onclick=()=>explain(text,context,start);panel.append(retry);return
  }
  const timeout=setTimeout(()=>request.abort(),15000);
  try{
@@ -564,6 +643,12 @@ async function explain(text,context=readingContext(text),start=0){
 }
 function bindReader(){
  bindSpeaker();
+ localJapanese.status();
+ $('#localJapanese').onclick=()=>localJapanese.setup(()=>{
+ learnedReadings.clear();readingRevision++;
+ if(opt.ruby)renderRuby();
+ if(lastSelection&&page==='reader')explain(lastSelection.text,readingContext(lastSelection.sentence),lastSelection.start)
+ });
  const rail=$('.translationRail'),panel=$('.translations');
  // Anchor to the viewport after the rail reaches the top, even in standalone Safari.
  const pin=()=>{
@@ -585,6 +670,7 @@ function bindReader(){
  window.addEventListener('resize',pin);
  const stopSpeech=stopReader;
  stopReader=()=>{
+  lookup?.abort();lastSelection=null;learnedReadings.clear();localJapanese.clear();
   size.disconnect();
   window.removeEventListener('scroll',pin);
   window.removeEventListener('resize',pin);

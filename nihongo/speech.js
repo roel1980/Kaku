@@ -27,20 +27,47 @@ function speakerControls(){
  <label><input id="shadow" type="checkbox">Pauze na iedere zin</label></div>
  <div id="speechMessage" role="status"></div></section>`
 }
-// Keep offsets tied to the original text even when the displayed ruby changes.
-function speechLine(node){
+function sentenceText(node){
  const copy=node.cloneNode(true);
- copy.querySelectorAll('rt').forEach(el=>el.remove());
- const raw=copy.textContent,offsets=[];
+ copy.querySelectorAll('rt,rp').forEach(el=>el.remove());
+ return copy.textContent
+}
+// Keep resolved kana separate from undecided text. Otherwise a second pass
+// through the speech dictionary can reinterpret kana or swallow a particle.
+function speechReadings(raw){
+ const context=readingContext(raw);
+ const explicit=Array.from(raw.matchAll(/([一-龯々]+)[（(]([ぁ-ゖー]+)[）)]/gu),
+  m=>({start:m.index,end:m.index+m[0].length,kana:m[2]}));
+ const spans=[];
+ let next=0,consumed=0;
+ for(const {segment,index:start} of segmentWords.segment(raw)){
+ if(start<consumed||!/[一-龯々]/.test(segment))continue;
+ const hint=explicit[next];
+ if(hint&&hint.start<start+segment.length){
+ spans.push(hint);consumed=hint.end;next++;continue
+ }
+ const kana=contextualKana(segment,context,start);
+ if(!kana)continue;
+ // Keep the remaining kana of an inflection together, e.g. 来 + た → きた.
+ const verb=context.byStart.get(start);
+ const tail=verb?.form.slice(segment.length)||'';
+ const suffix=/^[ぁ-ゖ]+$/.test(tail)?tail:'';
+ consumed=start+segment.length+suffix.length;
+ spans.push({start,end:consumed,kana:kana+suffix})
+ }
+ return spans
+}
+function speechLine(node){
+ const raw=sentenceText(node),offsets=[];
  let text='',last=0;
  function append(end){
  while(last<end){offsets.push(last);text+=raw[last++]}
  }
- // Explicit name readings such as 美咲（みさき） are spoken only once.
- for(const m of raw.matchAll(/([一-龯々]+)[（(]([ぁ-ゖー]+)[）)]/gu)){
- append(m.index);
- text+=m[2];for(let j=0;j<m[2].length;j++)offsets.push(m.index);
- last=m.index+m[0].length
+ for(const {start,end,kana} of speechReadings(raw)){
+ append(start);
+ text+=kana;
+ for(let j=0;j<kana.length;j++)offsets.push(start);
+ last=end
  }
  append(raw.length);
  return {text,offsets}
@@ -54,6 +81,7 @@ function bindSpeaker(){
  }
  const key=dbKey+'.speech',options=readLocal(key)||{};
  speed.value=String(options.speed||1);shadow.checked=!!options.shadow;
+ let encodedRevision=0;
  let player=null,voices=[],at=0,current=null,state='idle',highlighted,marked,disposed=false;
  function labelFor(v){
  const name=v.name||'Japans';
@@ -66,7 +94,8 @@ function bindSpeaker(){
  const appleTouch=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>0);
  function systemReading(){
  cancel();state='idle';highlighted?.classList.remove('spoken');message.textContent='';update();
- const body=story.text;
+ const body=Array.from($('article').childNodes,node=>
+ node.nodeType===3?node.textContent:speechLine(node).text).join('');
  dialog(`<h2>Voorlezen via iPad</h2>
  <p>Gebruik hier je ingestelde Japanse stem, bijvoorbeeld <b>Kyoko (verbeterd)</b>. Tik op de geselecteerde tekst en kies <b>Spreek uit</b> in het iPad-menu.</p>
  <textarea id="appleText" aria-label="Japanse tekst voor de iPad" readonly lang="ja" rows="5"></textarea>
@@ -145,7 +174,8 @@ function bindSpeaker(){
  function speak(i){
  if(disposed||!lines[i])return;
  if(voice.value==='kumo'){
- if(current)cancel();
+ if(current||player&&encodedRevision!==readingRevision)cancel();
+ encodedRevision=readingRevision;
  at=i;state='playing';update();
  highlighted?.classList.remove('spoken');
  if(player){player.move(i);return}

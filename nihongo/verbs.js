@@ -37,13 +37,13 @@ for(const [end,i,a,te,past,e,o] of [
 ])group(w=>godan.has(w)&&!iku(w),end,i,a,te,past,e,o);
 group(w=>ichidan.has(w),'る','','','て','た','れ','よ');
 const lengths=[...new Set([...rules.keys()].map(x=>x.length))].sort((a,b)=>b-a);
-function baseOf(form){
+function baseOf(form,required){
  let candidate;
  for(const n of lengths){
   if(n>form.length)continue;
   for(const {ending,valid} of rules.get(form.slice(-n))||[]){
    const base=form.slice(0,-n)+ending;
-   if(!valid(base))continue;
+   if((required&&base!==required)||!valid(base))continue;
    if(local.has(base))return base;
    candidate??=base
   }
@@ -84,5 +84,5 @@ function find(text){
  return found.filter(v=>!purposes.some(p=>v.start>=p.start&&v.end<=p.end))
   .concat(purposes).sort((a,b)=>a.start-b.start)
 }
-return {find,local}
+return {find,local,canInflect:(base,form)=>baseOf(form,base)===base}
 })();

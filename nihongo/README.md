@@ -14,7 +14,7 @@ Via Te herhalen oefen je openstaande fouten in de laatst gekozen antwoordvorm. T
 
 ## Verhalen
 
-Voeg Japanse tekst en een titel toe. De bibliotheek staat in je profiel (maximaal 780 kB inclusief metadata), lokaal of na aanmelding ook in Firestore. Tik op Gelezen voor je streak. Bij aantikken of selecteren toont Kaku de Japanse selectie met furigana en de Nederlandse vertaling. Kaku gebruikt de zin en de positie van je selectie lokaal om veelvoorkomende lezingen en betekenissen te onderscheiden, zoals 二時間目の後 (あと, na het tweede lesuur) en 二時間後 (ご, twee uur later). Bij losse woorden met zo’n herkende lezing onthoudt een nieuwe leesflashcard ook de uitspraak. Ontbreekt een lokale vertaling, dan gaat alleen de selectie of de basisvorm van het gekozen werkwoord naar MyMemory. Vermijd vertrouwelijke tekst. Voor de twaalf recente oefeningen bewaart Kaku ook de antwoorden. Alleen fout beantwoorde vragen worden herhaald. Segmentatie en furigana zijn indicatief, met name bij eigennamen en tekens met meer dan één lezing. De zeven kana-bestanden vormen samen één gecomprimeerd leeswoordenboek op basis van IPADIC uit kuromoji.js.
+Voeg Japanse tekst en een titel toe. De bibliotheek staat in je profiel (maximaal 780 kB inclusief metadata), lokaal of na aanmelding ook in Firestore. Tik op Gelezen voor je streak. Bij aantikken of selecteren toont Kaku de Japanse selectie met furigana en de Nederlandse vertaling. Kaku gebruikt de zin en de positie van je selectie lokaal om veelvoorkomende lezingen en betekenissen te onderscheiden, zoals 二時間目の後 (あと, na het tweede lesuur) en 二時間後 (ご, twee uur later). Bij losse woorden met zo’n herkende lezing onthoudt een nieuwe leesflashcard ook de uitspraak. Als Lokale AI uitstaat en een lokale vertaling ontbreekt, gaat alleen de selectie of de basisvorm van het gekozen werkwoord naar MyMemory. Vermijd vertrouwelijke tekst. Voor de twaalf recente oefeningen bewaart Kaku ook de antwoorden. Alleen fout beantwoorde vragen worden herhaald. Segmentatie en furigana zijn indicatief, met name bij eigennamen en tekens met meer dan één lezing. De zeven kana-bestanden vormen samen één gecomprimeerd leeswoordenboek op basis van IPADIC uit kuromoji.js.
 
 ## Google instellen
 
@@ -36,6 +36,16 @@ Statische HTML, CSS en JavaScript zonder bouwstap. Serveer de map met een lokale
 
 Bewaar een vraag bij het nakijken of in een recente oefening. Een leeskaart bewaar je bij de vertaling. De quiz gebruikt de gekozen groep en toont elke kaart één keer. Tik om te draaien en veeg links voor fout of rechts voor goed. De knoppen en pijltjestoetsen werken ook. Drie goede beoordelingen op verschillende kalenderdagen zonder tussentijdse fout laten de kaart verdwijnen. Een fout zet de teller terug op nul. Elke afgeronde quiz telt mee voor de streak.
 
+## Lokale AI
+
+Kies bij Vertaling de knop Lokale AI en daarna Downloaden en inschakelen. Kaku onthoudt deze voorkeur op dit apparaat. Voor WebLLM en Qwen3.5-2B is een browser met WebGPU nodig. Reken op circa 1,1 GB voor de eerste download. De browser kan de modelbestanden uit de cache verwijderen. Downloaden gebeurt via internet, de analyse van de tekst op het apparaat.
+
+Bij elke selectie krijgt het model de zin met de gekozen passage op de juiste plek gemarkeerd. Kaku controleert onder meer of een voorgestelde werkwoordsvorm bij de selectie past. Expliciete lezingen en herkende vaste patronen hebben voorrang. Zo nodig valt Kaku in deze modus terug op het lokale woordenboek. MyMemory blijft uitgeschakeld. Een model kan zich vergissen.
+
+Voorlezen gebruikt de contextregels meteen. Een nieuwe, passende modellezing voor een geselecteerd woord geldt binnen het geopende verhaal. Gebruik Herhaal om de zin daarmee opnieuw te laten maken. Kaku analyseert niet automatisch het hele verhaal met het taalmodel.
+
 ## Voorlezen
+
+Kumo en de lokale stemmen gebruiken dezelfde contextregels als de furigana, ook als je de furigana uitzet. Een zelf opgegeven lezing zoals 後（のち） krijgt voorrang en klinkt één keer. De regels herkennen niet alle dubbelzinnige woorden.
 
 Gebruik de speler boven het verhaal voor de lokale Japanse stemmen van je apparaat. Als de browser geen stemmenlijst geeft, vraagt de speler de standaardstem voor ja-JP. De zin licht op en de tekst scrolt mee. Woordmarkering is afhankelijk van de posities die de stem meldt. Verander je de snelheid of stem tijdens het afspelen, dan begint de huidige zin opnieuw. De ronde pijl herhaalt de zin. Met ‘Pauze na iedere zin’ kun je de uitspraak oefenen en zelf doorgaan met de afspeelknop. Je voorkeuren blijven in de browser bewaard.

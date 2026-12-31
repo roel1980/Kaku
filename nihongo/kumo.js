@@ -80,9 +80,9 @@ function reading(w){
  }
  return result
 }
-function encode(text){
+function appendPlain(text,parts){
+ if(!text)return;
  const plain=text.normalize('NFKC').replace(/モーニング娘。/g,'モーニングむすめ').replace(/LOVE/gi,'ラブ').replace(/([0-9]+)年/g,(_,n)=>number(n).replace(/よん$/,'よ')+'ねん').replace(/([0-9]+)人/g,(_,n)=>n==='1'?'ひとり':n==='2'?'ふたり':number(n)+'にん');
- const parts=[];
  let consumed=0;
  for(const {segment,isWordLike,index} of segmentWords.segment(plain)){
  let w=segment.slice(Math.max(0,consumed-index));
@@ -101,6 +101,16 @@ function encode(text){
  if(p)parts.push(p)
  }else if(/[。！？.!?、,]/.test(w))parts.push(/[、,]/.test(w)?',':/[?？]/.test(w)?'?':'.')
  }
+}
+function encode(text){
+ const parts=[];
+ let last=0;
+ for(const {start,end,kana} of speechReadings(text)){
+ appendPlain(text.slice(last,start),parts);
+ parts.push(phones(kana));
+ last=end
+ }
+ appendPlain(text.slice(last),parts);
  const raw=parts.join(' ').replace(/ +([,.?])/g,'$1').trim();
  if(!/[a-zɯɴ]/.test(raw))throw Error('Geen uitspraak gevonden voor deze regel.');
  return [...(raw.replace(/[,.?]+$/,'')+(raw.endsWith('?')?'?':'.'))].map(c=>vocab[c]).filter(Boolean)
@@ -173,7 +183,7 @@ function create(lines,ui){
  const [,assets]=await Promise.all([ac.resume(),load(ctrl.signal),loading??(loading=loadReadings())]);
  if(closed)return;
  lines.forEach((el,i)=>{
- const text=speechLine(el).text;
+ const text=sentenceText(el);
  if(!/[\p{L}\p{N}]/u.test(text))return;
  let ids;
  try{ids=encode(text)}catch{ids=[]}
@@ -211,5 +221,5 @@ function create(lines,ui){
  pause(){paused=true;clearTimeout(timer);ac.suspend().catch(fail)},
  resume(){paused=waiting=false;ac.resume().catch(fail);if(!src){guard();pump()}}}
 }
-return {create}
+return {create,encode}
 })();

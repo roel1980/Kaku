@@ -7,7 +7,7 @@ const {gunzipSync}=require('node:zlib');
 const file=name=>fs.readFileSync(path.join(__dirname,'..',name));
 const sandbox=vm.createContext({document:{addEventListener(){}},lessons:[],
  annotate:(word,kana)=>kana||word});
-for(const fileName of ['verbs.js','reader.js']){
+for(const fileName of ['verbs.js','reader.js','speech.js','kumo.js']){
  vm.runInContext(file(fileName).toString(),sandbox,{filename:fileName})
 }
 const data=gunzipSync(Buffer.concat(Array.from({length:7},(_,i)=>file('kana'+i+'.bin'))));
@@ -43,3 +43,30 @@ check('四月一日に一日かかった。','一日','ついたち');
 check('四月一日に一日かかった。','一日','いちにち',null,1);
 check('あの方は誰ですか。','方','かた');
 check('こちらの方がいい。','方','ほう');
+check('ここで降ります。','降ります','おります');
+check('雨が降ります。','降ります','ふります');
+check('コップを割ってしまいました。','割ってしまいました','わってしまいました');
+check('この店は何時に開きますか。','開きます','あきます');
+check('会議を開く。','開く','ひらく');
+check('初めて行く。','初めて','はじめて');
+const verbs=vm.runInContext('japaneseVerbs',sandbox);
+assert.ok(verbs.canInflect('降りる','降ります'));
+assert.ok(verbs.canInflect('降る','降ります'));
+assert.ok(!verbs.canInflect('降りる','降って'));
+const kumo=vm.runInContext('Kumo',sandbox);
+function speech(text){
+ return sandbox.speechLine({cloneNode:()=>({textContent:text,querySelectorAll:()=>[]})})
+}
+const voice=speech(school);
+assert.match(voice.text,/のあと、.*へきた。$/);
+assert.equal(voice.offsets[voice.text.indexOf('あと')+1],school.indexOf('後'));
+assert.equal(voice.offsets[voice.text.indexOf('ゆうた')],school.indexOf('ゆうた'));
+assert.equal(speech('美咲（みさき）の後（のち）').text,'みさきののち');
+assert.match(speech(both).text,/のあと、二時間ごに/);
+// Compare the ids sent to the synthesizer, independent of word boundaries.
+const ids=s=>Array.from(kumo.encode(s)).filter(id=>id!==16);
+assert.deepEqual(ids(school),ids('に じかん め の あと、ゆうた が ぼく の ところ へ きた。'));
+assert.deepEqual(ids('二時間後に会う。'),ids('に じかん ごに あう。'));
+assert.deepEqual(ids('後（のち）に。'),ids('のち に。'));
+assert.deepEqual(ids('ここで降ります。'),ids('ここ で おります。'));
+assert.deepEqual(ids('雨が降ります。'),ids('あめ が ふります。'));
