@@ -175,15 +175,13 @@ async function toggleRuby(){
  opt.ruby=!opt.ruby;
  button.setAttribute('aria-pressed',String(opt.ruby));
  $('article').classList.toggle('ruby',opt.ruby);
- for(const el of $$('.word')){
+ for(const sentence of $$('.sentence')){
+ const context=opt.ruby?sentenceContext(sentence):null;
+ for(const el of sentence.querySelectorAll('.word')){
  const w=words[el.dataset.i];
  if(!/[一-龯々]/.test(w))continue;
- // Read ahead inside this sentence without including ruby text or changing speech offsets.
- let after='';
- for(let next=el.nextSibling;next&&after.length<16;next=next.nextSibling){
-  after+=next.nodeType===3?next.data:words[next.dataset.i]
+ el.innerHTML=opt.ruby?pronounce(w,context,+el.dataset.offset):esc(w)
  }
- el.innerHTML=opt.ruby?pronounce(w,after):esc(w)
  }
 }
 const segmentWords=new Intl.Segmenter('ja',{granularity:'word'});
@@ -204,16 +202,93 @@ function verbReading(word,after,verb){
  const base=readings.get(stem+ending);
  if(base?.endsWith(ending))return base.slice(0,-1)+kana
 }
-function pronounce(text,after='',contextVerb){
- const byStart=new Map(japaneseVerbs.find(text+after).map(v=>[v.start,v]));
- if(contextVerb)byStart.set(0,contextVerb);
+// Offsets correspond to the original text in spokenParagraph (without ruby).
+function readingContext(text){
+ const verbs=japaneseVerbs.find(text);
+ return {text,verbs,byStart:new Map(verbs.map(v=>[v.start,v]))}
+}
+function sentenceContext(sentence){
+ const range=document.createRange();
+ range.selectNodeContents(sentence);
+ return readingContext(plainSelection(range,false))
+}
+const smallNumbers='一二三四五六七八九十';
+const minuteReadings=['いっぷん','にふん','さんぷん','よんぷん','ごふん','ろっぷん','ななふん','はっぷん','きゅうふん','じゅっぷん'];
+// Resolve a word where it occurs. Intl.Segmenter can include particles in
+// a token (後に) while a manual selection can cover just the kanji (後).
+function wordSense(word,text,start){
+ const before=text.slice(Math.max(0,start-24),start);
+ const after=text.slice(start+word.length,start+word.length+24);
+ const explicit=/^[（(]([ぁ-ゖー]+)[）)]/.exec(after);
+ if(explicit&&/^[一-龯々]+$/.test(word))return {kana:explicit[1]};
+ if(/^後[にで]?$/.test(word)){
+ const particle=word.slice(1);
+ if(!particle){
+ if(after.startsWith('ろ'))return {kana:'うし',nl:'achter'};
+ if(after.startsWith('ほど'))return {kana:'のち',nl:'later'};
+ if(/^[半輩者方期悔退]/.test(after))return {kana:'こう'};
+ if(before.endsWith('午'))return {kana:'ご',nl:'middag (午後)'};
+ if(before.endsWith('最'))return {kana:'ご',nl:'het laatste (最後)'};
+ if(before.endsWith('今'))return {kana:'ご',nl:'vanaf nu (今後)'};
+ }
+ if(before.endsWith('その'))return {kana:'ご'+particle,nl:'daarna'};
+ if(/[のただ]$/.test(before))return {kana:'あと'+particle,nl:'na, erna'};
+ if(/(?:秒|分|時間|日|週間?|月|年|日間|月間|年間)$/.test(before))
+ return {kana:'ご'+particle,nl:'later'};
+ if(/[一-龯々]$/.test(before))
+ return {kana:'ご'+particle,nl:'na, erna'};
+ if(!particle&&after.startsWith('日'))return {kana:'ご',nl:'op een latere dag (後日)'};
+ if(!particle&&/^[一二三四五六七八九十何0-9０-９]/.test(after))return {kana:'あと',nl:'nog'};
+ if(!before||/[、。「」！？\sはをがもでにと]$/.test(before)||particle==='で'){
+ if(particle==='に'||after.startsWith('に'))return {kana:'のち'+particle,nl:'later'};
+ return {kana:'あと'+particle,nl:'later, daarna'}
+ }
+ }
+ // A duration and a numbered period have different meanings as well as readings.
+ const hours=/^([一二三四五六七八九十]|[0-9０-９]+)時間(目の)?後[にで]?$/.exec(word);
+ if(hours){
+ const n=smallNumbers.indexOf(hours[1])+1||hours[1].normalize('NFKC');
+ return {nl:hours[2]?'na het '+n+'e lesuur':n+' uur later'}
+ }
+ if(word==='何'){
+ if(/^(?:です|でし|だ|の|時|分|年|月|日|歳|回|個|本|枚|階|番)/.test(after))return {kana:'なん',nl:'wat'};
+ if(/^[をがもか]/.test(after))return {kana:'なに',nl:'wat'}
+ }
+ if(word==='方'){
+ if(/(?:の|た|だ|ない|る)$/.test(before)&&/^が(?:いい|良|よい|好き|高|安|早|速|大き|小さ|多|少)/.test(after))
+ return {kana:'ほう',nl:'de kant, de optie'};
+ if(/(?:あの|この|その|どの)$/.test(before))return {kana:'かた',nl:'persoon (beleefd)'}
+ }
+ if(word==='一日'&&/(?:[一二三四五六七八九十0-9０-９]月|今月|来月|先月)の?$/.test(before))
+ return {kana:'ついたち',nl:'de eerste dag van de maand'};
+ if(word==='人'&&/(?:日本|中国|外国|韓国|アメリカ|フランス|オランダ|イギリス|ドイツ)$/.test(before))
+ return {kana:'じん',nl:'iemand uit dat land'};
+ if(word==='空'&&/^(?:っぽ|にする|にした|になった|になる)/.test(after))
+ return {kana:'から',nl:'leeg'};
+ if(word==='目'&&/[一二三四五六七八九十何0-9０-９](?:時間|日|回|週|年|人|番|枚|本|個)$/.test(before))
+ return {kana:'め',nl:'geeft de volgorde aan (…e)'};
+ if(word==='時間'&&after.startsWith('目'))return {kana:'じかん',nl:'lesuur'};
+ if(word.endsWith('分')&&after.startsWith('後')){
+ const n=smallNumbers.indexOf(word[0]);
+ if(word.length===2&&n>=0)return {kana:minuteReadings[n],nl:(n+1)+(n===0?' minuut':' minuten')};
+ if(word==='分'&&/[一二三四五六七八九十0-9０-９]$/.test(before))
+ return {kana:/[一三四六八十013468０１３４６８]$/.test(before)?'ぷん':'ふん',nl:'minuut'}
+ }
+}
+function pronounce(text,context=readingContext(text),start=0){
  let output='';
  for(const {segment:w,index} of segmentWords.segment(text)){
- const explicit=/^[（(]([ぁ-ゖー]+)[）)]/.exec(text.slice(index+w.length));
- const following=text.slice(index+w.length,index+w.length+3)+after;
- const pronunciation=explicit?.[1]||verbReading(w,following,byStart.get(index))||readings.get(w);
+ const pos=start+index,end=pos+w.length;
+ const following=context.text.slice(end,end+16);
+ const pronunciation=wordSense(w,context.text,pos)?.kana||verbReading(w,following,context.byStart.get(pos))||readings.get(w);
  if(pronunciation)output+=annotate(w,pronunciation,true);
- else for(const ch of w)output+=annotate(ch,readings.get(ch),true)
+ else{
+ let offset=pos;
+ for(const ch of w){
+ output+=annotate(ch,wordSense(ch,context.text,offset)?.kana||readings.get(ch),true);
+ offset+=ch.length
+ }
+ }
  }
  return output
 }
@@ -234,9 +309,10 @@ async function translateSelection(text,signal){
  memo.set(text,decoded);
  return decoded
 }
-function showCard(panel,ja,nl){
+function showCard(panel,ja,nl,kana){
  if(!panel.isConnected||!nl?.trim())return;
  const card={side:'read',ja,nl};
+ if(kana)card.kana=kana;
  panel.insertAdjacentHTML('beforeend',addCardButton(card));
  panel.lastElementChild.cardData=card
 }
@@ -413,8 +489,10 @@ function describeVerb({form,base,purpose},meaning){
  if(/う$/.test(form))return label('voorstel of voornemen');
  return label('beleefde vorm')
 }
-async function explain(text,contextVerb){
+async function explain(text,context=readingContext(text),start=0){
  if(!text)return;
+ const sense=wordSense(text,context.text,start);
+ const contextVerb=context.byStart.get(start);
  lookup?.abort();
  const request=lookup=new AbortController(),panel=$('#translation');
  panel.innerHTML='<div lang="ja" class="selectedText"></div><p class="dutch">Vertalen…</p>';
@@ -436,9 +514,15 @@ async function explain(text,contextVerb){
  entry={base,label,gloss}
  }
  (loading??=loadReadings()).then(()=>{
- source.innerHTML=pronounce(text,'',contextVerb);
+ source.innerHTML=pronounce(text,context,start);
  if(entry)entry.label.innerHTML=pronounce(entry.base)
  }).catch(()=>{loading=null;if(source.isConnected)notice('Furigana laden mislukt. Tik opnieuw op de tekst.')});
+ // Context-specific meanings must take precedence over the surface-form cache.
+ if(!entry&&sense?.nl){
+ target.textContent=sense.nl;
+ showCard(panel,text,sense.nl,sense.kana);
+ return
+ }
  // Never ask translation memory to guess the meaning of an isolated inflection.
  if(entry){
  const meaning=entry.gloss.textContent;
@@ -469,12 +553,12 @@ async function explain(text,contextVerb){
  translations.push(await translateSelection(part,request.signal))
  }
  target.textContent=translations.join(' ');
- showCard(panel,text,target.textContent);
+ showCard(panel,text,target.textContent,sense?.kana);
  }catch(error){
  target.textContent=error.message==='length'?'Deze zin is te lang voor de vertaaldienst. Selecteer een korter fragment.':error.message==='limit'?'De gratis vertaallimiet is bereikt. Probeer het later opnieuw.':'Vertalen lukt nu niet. Controleer je verbinding en probeer het opnieuw.';
  if(error.message!=='length'){
  const retry=document.createElement('button');retry.className='link';retry.textContent='Opnieuw proberen';
- retry.onclick=()=>explain(text,contextVerb);target.after(retry)
+ retry.onclick=()=>explain(text,context,start);target.after(retry)
  }
  }finally{clearTimeout(timeout)}
 }
@@ -511,15 +595,15 @@ function bindReader(){
  const el=e.target.closest('.word');if(!el||!getSelection().isCollapsed)return;
  clearTimeout(transTimer);
  const sentence=el.closest('.sentence'),offset=Number(el.dataset.offset);
- const range=document.createRange();range.selectNodeContents(sentence);
- const verb=japaneseVerbs.find(plainSelection(range,false)).find(v=>v.start<=offset&&offset<v.end);
+ const context=sentenceContext(sentence);
+ const verb=context.verbs.find(v=>v.start<=offset&&offset<v.end);
  $$('.word.focus').forEach(w=>w.classList.remove('focus'));
  if(verb){
  for(const w of sentence.querySelectorAll('.word')){
  if(+w.dataset.offset>=verb.start&&+w.dataset.offset<verb.end)w.classList.add('focus')
  }
- explain(verb.form,verb)
- }else{el.classList.add('focus');explain(words[el.dataset.i])}
+ explain(verb.form,context,verb.start)
+ }else{el.classList.add('focus');explain(words[el.dataset.i],context,offset)}
  };
  $('article').onclick=show;
  $('article').onkeydown=e=>{if(e.key==='Enter')show(e)}
@@ -537,17 +621,16 @@ document.addEventListener('selectionchange',()=>{
  const range=sel.getRangeAt(0),raw=plainSelection(range,false),text=raw.trim();
  const node=range.startContainer;
  const sentence=(node.nodeType===1?node:node.parentElement)?.closest('.sentence');
- let contextVerb;
+ let context,start=0;
  if(sentence&&sentence.contains(range.endContainer)){
  const prefix=document.createRange();
  prefix.selectNodeContents(sentence);
  prefix.setEnd(node,range.startOffset);
- const start=plainSelection(prefix,false).length+raw.indexOf(text);
- prefix.selectNodeContents(sentence);
- contextVerb=japaneseVerbs.find(plainSelection(prefix,false)).find(v=>v.start===start&&v.form===text)
+ start=plainSelection(prefix,false).length+raw.indexOf(text);
+ context=sentenceContext(sentence)
  }
  $$('.word.focus').forEach(w=>w.classList.remove('focus'));
- if(text)explain(text,contextVerb)
+ if(text)explain(text,context,start)
  },550)
 });
 function readDone(){

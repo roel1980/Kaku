@@ -10,7 +10,7 @@ function activeCards(side='all'){
  return Object.values(db.flash||{}).filter(c=>c&&(side==='all'||c.side===side))
 }
 function hasCard(c){
- return activeCards(c.side).some(x=>x.ja===c.ja&&(c.side==='read'||(c.nl===x.nl&&c.type===x.type)))
+ return activeCards(c.side).some(x=>x.ja===c.ja&&(c.side==='read'?x.kana===c.kana:c.nl===x.nl&&c.type===x.type))
 }
 function addCardButton(c){
  const saved=hasCard(c);
@@ -67,7 +67,7 @@ function bindDrill(){
  round.busy=false;round.revealed=false;
  if(c.side==='read'){
  const line=$('.reading');
- (loading??=loadReadings()).then(()=>{line.innerHTML=pronounce(c.ja)}).catch(()=>{loading=null})
+ (loading??=loadReadings()).then(()=>{line.innerHTML=c.kana?annotate(c.ja,c.kana,true):pronounce(c.ja)}).catch(()=>{loading=null})
  }
  flip.onclick=()=>{
  if(round.revealed)return;
