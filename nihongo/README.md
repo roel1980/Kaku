@@ -32,6 +32,12 @@ Documentatie van Google over [webconfiguratie](https://firebase.google.com/docs/
 
 Statische HTML, CSS en JavaScript zonder bouwstap. Serveer de map met een lokale HTTP-server of GitHub Pages. De bestanden in de bovenliggende map horen bij de oorspronkelijke Kaku-app. Zie [licenses.txt](licenses.txt) voor Inter, Lucide en IPADIC.
 
+## Nieuwe versies
+
+Bij het openen, bij terugkeer naar de app en elke vijf minuten zolang de app zichtbaar is, controleert Kaku de gepubliceerde index. Op de hoofdschermen verschijnt bij een nieuwe versie de knop ‘Update beschikbaar · Tik om te openen’. Tijdens een oefening, bij het invoeren van een verhaal en in de lezer wacht de melding tot je terug bent. Kaku herlaadt alleen na een tik en keert terug naar hetzelfde hoofdscherm.
+
+Verhoog bij publicatie het versienummer `?v=` van elk gewijzigd script en stylesheet in `nihongo/index.html`. Verhoog voor wijzigingen aan alleen de HTML, afbeeldingen of andere bestanden ook `data-release` op het html-element. De controle gebruikt uitsluitend de eigen GitHub Pages-site.
+
 ## Flashcards
 
 Bewaar een vraag bij het nakijken of in een recente oefening. Een leeskaart bewaar je bij de vertaling. De quiz gebruikt de gekozen groep en toont elke kaart één keer. Tik om te draaien en veeg links voor fout of rechts voor goed. De knoppen en pijltjestoetsen werken ook. Drie goede beoordelingen op verschillende kalenderdagen zonder tussentijdse fout laten de kaart verdwijnen. Een fout zet de teller terug op nul. Elke afgeronde quiz telt mee voor de streak.

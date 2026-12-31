@@ -114,6 +114,7 @@ function go(next,force=false){
 function render(){
  stopReader?.();
  header();main.className=page;
+ window.kakuUpdates?.display();
  main.innerHTML=({home,flash,drill,write:config,read:library,add:addForm,details,progress,quiz:question,result:result,reader:reader,done:readDone})[page]();
  if(page==='quiz'&&!quiz.feedback&&$('#typed')){
   composing=false;
@@ -273,7 +274,7 @@ document.addEventListener('click',e=>{
  default:accountAction(a);
  }
 });
-render();restoreLogin();
+window.kakuUpdates?.start();render();restoreLogin();
 
 
 // Keep the field and its action together above the iPad software keyboard.
